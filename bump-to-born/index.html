@@ -36,6 +36,8 @@
   --sans: "Jost", "Sans Fallback", Arial, sans-serif;
   --ease: cubic-bezier(.23, 1, .32, 1);
   --enter: cubic-bezier(.16, 1, .3, 1);
+  --draw: cubic-bezier(.65, 0, .35, 1);   /* lines being drawn: an even pen speed, so the line visibly travels */
+  --settle: 1.8s;                          /* photo zoom-settle inside an arch */
   --pad: 20px;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -52,7 +54,14 @@ section { padding: 52px 0; }
 /* below-the-fold sections are laid out only when they come near the screen: the full page cost a slow phone ~2 s before first paint */
 main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 /* revealed while off screen (a fast flick): no transition, it is simply there */
-.instant, .instant * { transition: none !important; }
+.instant, .instant *, .instant::before, .instant::after, .instant *::before, .instant *::after { transition: none !important; animation: none !important; }
+/* ...but controls inside it still answer a press, and the WhatsApp closing moment still plays */
+.instant a, .instant button, .instant .opts span { transition: transform .14s var(--ease) !important; }
+.instant .btn.sent::after { animation: ring .7s var(--ease) forwards !important; }
+.instant .btn.sent .ic { animation: nudge .36s var(--ease) !important; }
+.instant .preview.flash::after { animation: flash .4s var(--ease) !important; }
+.instant .preview.glow::after { animation: glow .5s var(--ease) !important; }
+.instant .stages li.ping::after { animation: ping .6s var(--ease) !important; }
 
 .concept { background: var(--blush-2); color: var(--brand-deep); font-size: 12px; letter-spacing: .04em; text-align: center; padding: 6px 12px; line-height: 1.4; }
 
@@ -75,8 +84,19 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .sheet nav a small { font: italic 400 15px var(--serif); color: var(--gold); }
 .sheet .btn { margin-top: 24px; }
 .close-btn { width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 50%; background: none; font: 300 26px/1 var(--sans); color: var(--ink); cursor: pointer; }
-.js .sheet.open { animation: sheetIn .3s var(--ease) both; }
-@keyframes sheetIn { from { opacity: 0; transform: translateY(-12px); } }
+.close-btn { transition: transform .14s var(--ease); }
+.close-btn:active { transform: scale(.94); }
+.sheet nav a { transition: color .1s var(--ease); }
+.sheet nav a:active { color: var(--brand); }
+/* one entrance for the sheet (opacity), the rows carry the motion; closing is instant */
+.js .sheet.open { animation: fadeIn .2s var(--ease) both; }
+.js .sheet.open nav a, .js .sheet.open > .btn { animation: linkIn .24s var(--ease) backwards; }
+.js .sheet.open nav a:nth-child(2) { animation-delay: .03s; } .js .sheet.open nav a:nth-child(3) { animation-delay: .055s; }
+.js .sheet.open nav a:nth-child(4) { animation-delay: .075s; } .js .sheet.open nav a:nth-child(5) { animation-delay: .09s; }
+.js .sheet.open nav a:nth-child(6) { animation-delay: .105s; } .js .sheet.open nav a:nth-child(7) { animation-delay: .115s; }
+.js .sheet.open nav a:nth-child(8) { animation-delay: .125s; }
+.js .sheet.open > .btn { animation-name: fadeIn; animation-delay: .125s; }
+@keyframes linkIn { from { opacity: 0; transform: translateY(8px); } }
 
 /* buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 999px; font: 500 14.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; border: 1px solid transparent; cursor: pointer; position: relative; transition: transform .14s var(--ease), background-color .2s var(--ease); -webkit-tap-highlight-color: transparent; }
@@ -85,6 +105,8 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .btn-main:hover { background: var(--brand-deep); }
 .btn.sent::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--brand); animation: ring .7s var(--ease) forwards; pointer-events: none; }
 @keyframes ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.14, 1.5); } }
+.btn.sent .ic { animation: nudge .36s var(--ease); }
+@keyframes nudge { 40% { transform: translate(2px, -2px); } }
 .textlink { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font: 500 14px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--brand-deep); text-decoration: none; transition: transform .14s var(--ease); }
 .textlink svg { width: 16px; height: 16px; }
 .textlink:active { transform: scale(.97); }
@@ -95,6 +117,14 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .lede { color: var(--muted); margin-top: 14px; max-width: 34em; }
 .js:not(.rv-fail) .rv:not(.in) { opacity: 0; }
 .rv { transition: opacity .9s var(--enter), transform .9s var(--enter), clip-path 1.1s var(--enter); }
+/* section heads: the gold thread is drawn again, the heading rises a little (the only motion shared by sections) */
+.eyebrow.rv { transition: opacity .3s var(--ease); }
+.eyebrow.rv::before { transform-origin: left; transition: transform .7s var(--draw); }
+.h2.rv, .h3x.rv { transition: opacity .8s var(--enter) .08s, transform .8s var(--enter) .08s; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .eyebrow.rv:not(.in)::before { transform: scaleX(0); }
+  .js:not(.rv-fail) .h2.rv:not(.in), .js:not(.rv-fail) .h3x.rv:not(.in) { transform: translateY(12px); }
+}
 
 /* ---------- hero ---------- */
 .hero { padding: 18px 0 6px; }
@@ -113,25 +143,42 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .pair .small { right: 0; bottom: 0; width: 37%; aspect-ratio: 3 / 5; border-radius: 50% 50% 18px 18px / 30% 30% 18px 18px; }
 .pair img { width: 100%; height: 100%; object-fit: cover; }
 .pair figcaption { position: absolute; left: 12px; bottom: 12px; background: rgba(252, 248, 245, .94); color: var(--brand-deep); font: italic 500 19px/1 var(--serif); padding: 7px 13px 8px; border-radius: 99px; }
-.halo { position: absolute; left: 8px; top: 10px; width: 60%; aspect-ratio: 3 / 5; border: 1px solid var(--gold); border-radius: 50% 50% 22px 22px / 30% 30% 22px 22px; opacity: .65; animation: drift 14s ease-in-out infinite alternate; }
-.halo.paused { animation-play-state: paused; }
-@keyframes drift { from { transform: translate(0, 0); } to { transform: translate(10px, -8px); } }
-/* opening: plays at first paint, CSS only */
+.halo { position: absolute; left: 8px; top: 10px; width: 60%; aspect-ratio: 3 / 5; border: 1px solid var(--gold); border-radius: 50% 50% 22px 22px / 30% 30% 22px 22px; opacity: .65; animation: breathe 16s ease-in-out infinite alternate; }
+/* ambient: the gold arch breathes (transform + opacity on one small element) */
+@keyframes breathe { from { transform: translate(0, 0); opacity: .65; } to { transform: translate(8px, -6px); opacity: .45; } }
+/* opening: plays at first paint, CSS only. Every keyframe is from{} only, so the element's own style is the end state */
+/* the arch fill waits for its photo (.ready, from the script after the hero, at most ~400 ms), so the fill is seen;
+   the words run on the clock */
+@media (prefers-reduced-motion: no-preference) {
+  .js .pair .tall img:not(.ready) { clip-path: inset(42% 0 0 0); transform: scale(1.12); }
+  .js .pair .small img:not(.ready) { clip-path: inset(100% 0 0 0); transform: scale(1.1); }
+}
+.js .pair .tall img.ready { animation: archFill 1.1s var(--enter) both, settle var(--settle) var(--enter) both; }
+.js .pair .small img.ready { animation: archFill0 1s var(--enter) both, settleS 1.5s var(--enter) both; }
+/* a reveal that timed out waiting for its photo shows it without the clip (never an empty window) */
+.bare, .bare img { transition-property: opacity, transform !important; }
+.js .halo { animation: haloDraw 1.2s .3s var(--draw) both, breathe 16s 1.6s ease-in-out infinite alternate; }
+.halo.paused, .js .halo.paused { animation-play-state: paused; }
+.js .hero .eyebrow { animation: fadeIn .3s var(--ease) both; }
+.js .hero .eyebrow::before { animation: rule .7s var(--draw) both; transform-origin: left; }
 .js .hero .ln > span { animation: lineUp 1s var(--enter) both; }
-.js .hero .ln:nth-child(2) > span { animation-delay: .1s; }
-.js .hero h1 em path { stroke-dasharray: 320; animation: draw 1.1s .7s var(--enter) both; }
-.js .hero .eyebrow, .js .hero .sub, .js .hero-cta { animation: fadeUp .8s var(--enter) both; }
-.js .hero .sub { animation-delay: .35s; }
-.js .hero-cta { animation-delay: .5s; }
-.js .pair .tall img { animation: archRise 1.5s .05s var(--enter) both; }
-.js .pair .small { animation: smallIn 1.1s .55s var(--enter) both; }
-.js .pair figcaption { animation: fadeIn .8s 1.2s var(--ease) both; }
+.js .hero .ln:nth-child(2) > span { animation-delay: .12s; }
+.js .hero .sub { animation: rise10 .7s .3s var(--enter) both; }
+.js .hero-cta { animation: rise10 .7s .3s var(--enter) both; }
+.js .hero h1 em path { stroke-dasharray: 320; animation: draw .9s .7s var(--draw) both; }
+.js .pair .tall figcaption { animation: capIn .5s .9s var(--ease) both; }
+.js .pair .small figcaption { animation: capIn .5s 1.15s var(--ease) both; }
+@keyframes archFill { from { clip-path: inset(42% 0 0 0); } }
+@keyframes archFill0 { from { clip-path: inset(100% 0 0 0); } }
+@keyframes settle { from { transform: scale(1.12); } }
+@keyframes settleS { from { transform: scale(1.1); } }
+@keyframes haloDraw { from { clip-path: inset(100% 0 0 0); } }
+@keyframes rule { from { transform: scaleX(0); } }
 @keyframes lineUp { from { transform: translateY(104%); } }
 @keyframes draw { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } }
+@keyframes rise10 { from { opacity: 0; transform: translateY(10px); } }
+@keyframes capIn { from { opacity: 0; transform: translateY(6px); } }
 @keyframes fadeIn { from { opacity: 0; } }
-@keyframes archRise { from { clip-path: inset(30% 0 0 0); transform: scale(1.08); } to { clip-path: inset(0 0 0 0); transform: scale(1); } }
-@keyframes smallIn { from { opacity: 0; transform: translateY(26px); } }
 
 /* ---------- sessions ---------- */
 .shoots { padding-top: 34px; }
@@ -140,9 +187,20 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .shoot:active { transform: scale(.98); }
 .shoot .pic { display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 50% 50% 16px 16px / 40% 40% 16px 16px; background: var(--blush-2); }
 .shoot:nth-child(even) .pic { border-radius: 16px; }
-.shoot img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.3s var(--enter); }
-.js:not(.rv-fail) .shoot.rv:not(.in) img { transform: scale(1.1); }
+.shoot img { width: 100%; height: 100%; object-fit: cover; clip-path: inset(-1px); transition: transform 1.3s var(--enter), clip-path 1s var(--enter); }
 .shoot .lbl { display: block; margin-top: 10px; color: var(--muted); font-size: 16px; line-height: 1.4; }
+/* sessions scene: four windows light up. The blush arch is there first, the photo fills it from the bottom.
+   Reveal motion sits on the inner img / label, never on the pressable card. */
+.shoot .lbl { transition: opacity .6s var(--enter) .18s, transform .6s var(--enter) .18s; }
+.shoot:nth-child(even) img { transition-delay: .09s; }
+.shoot:nth-child(even) .lbl { transition-delay: .27s; }
+.shoot .tag { transition: opacity .4s var(--ease) .65s, transform .4s var(--ease) .65s; }
+.js:not(.rv-fail) .shoot.rv:not(.in) { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .shoot.rv:not(.in) img { transform: scale(1.1); clip-path: inset(45% 0 0 0); }
+  .js:not(.rv-fail) .shoot.rv:not(.in) .lbl { opacity: 0; transform: translateY(8px); }
+  .js:not(.rv-fail) .shoot.rv:not(.in) .tag { opacity: 0; transform: scale(.92); }
+}
 .shoot .lbl b { display: block; font: 500 25px/1.1 var(--serif); color: var(--ink); margin-bottom: 4px; }
 .tag { display: inline-block; vertical-align: 3px; font: 500 12px/1 var(--sans); font-style: normal; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-deep); background: var(--blush-2); padding: 5px 8px; border-radius: 99px; }
 .shoot-cta { margin-top: 26px; }
@@ -152,19 +210,44 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .events img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 12px; }
 .events b { display: block; font: 500 24px/1.1 var(--serif); color: var(--ink); margin-bottom: 4px; }
 .events u { color: var(--brand-deep); text-underline-offset: 3px; }
+/* events: the photo wipes in left to right (clipped, so nothing overflows), its words follow */
+.events.rv { transition: transform .14s var(--ease); }
+.events:active { transform: scale(.98); }
+.events img { clip-path: inset(-1px round 13px); transition: clip-path .9s var(--enter); }
+.events > span { transition: opacity .6s var(--enter) .15s, transform .6s var(--enter) .15s; }
+.js:not(.rv-fail) .events.rv:not(.in) { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .events.rv:not(.in) img { clip-path: inset(0 100% 0 0 round 12px); }
+  .js:not(.rv-fail) .events.rv:not(.in) > span { opacity: 0; transform: translateY(6px); }
+}
 
 /* ---------- when to book ---------- */
 .when { background: var(--blush); }
 .stages { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 12px; }
-.stages li { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; transition: opacity .8s var(--ease), transform .9s var(--enter), border-color .3s var(--ease), box-shadow .3s var(--ease); }
+.stages li { --d: 0s; position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; transition: opacity .9s var(--enter) var(--d), transform .9s var(--enter) var(--d), border-color .3s var(--ease), box-shadow .3s var(--ease); }
 .stages li.hit { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 .stages h3 { font-size: 29px; line-height: 1.05; grid-row: 1; }
 .stages .win { font: italic 500 18px/1 var(--serif); color: var(--brand); grid-column: 2; grid-row: 1; text-align: right; }
 .stages p { color: var(--muted); grid-column: 1 / -1; font-size: 16px; }
-.js:not(.rv-fail) .stages.rv:not(.in) li { opacity: 0; transform: translateY(16px); }
-.stages li:nth-child(2) { transition-delay: .1s; } .stages li:nth-child(3) { transition-delay: .2s; }
+/* when-to-book scene: youngest first, the rises shrink down the list; each age window appears whole (a fact never counts) */
+.stages li:nth-child(2) { --d: .12s; } .stages li:nth-child(3) { --d: .2s; }
+.stages .win { transition: opacity .5s var(--ease) calc(var(--d) + .25s); }
+.js:not(.rv-fail) .stages.rv:not(.in) { opacity: 1; }
+.calc.rv { transition: opacity .7s var(--enter) .3s, transform .7s var(--enter) .3s; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .stages.rv:not(.in) li { opacity: 0; transform: translateY(18px); }
+  .js:not(.rv-fail) .stages.rv:not(.in) li:nth-child(2) { transform: translateY(14px); }
+  .js:not(.rv-fail) .stages.rv:not(.in) li:nth-child(3) { transform: translateY(10px); }
+  .js:not(.rv-fail) .stages.rv:not(.in) .win { opacity: 0; }
+  .js:not(.rv-fail) .calc.rv:not(.in) { transform: translateY(12px); }
+}
+/* the date helper's matching card pings once */
+.stages li::after { content: ""; position: absolute; inset: -1px; border-radius: 18px; border: 1px solid var(--brand); opacity: 0; pointer-events: none; }
+.stages li.ping::after { animation: ping .6s var(--ease); }
+@keyframes ping { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(1.06); } }
 .calc { margin-top: 18px; display: grid; gap: 10px; background: var(--paper); border: 1px dashed var(--gold); border-radius: 18px; padding: 18px; }
-.calc-out { font: 500 20px/1.3 var(--serif); }
+.calc-out { font: 500 20px/1.3 var(--serif); transition: opacity .26s var(--enter), transform .26s var(--enter); }
+.calc-out.swap { opacity: 0; transform: translateY(6px); transition: opacity .12s var(--ease), transform 0s .12s; }
 .calc-out b { font-weight: 500; color: var(--brand); font-style: italic; }
 
 /* ---------- gallery ---------- */
@@ -173,26 +256,78 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .chip { flex: none; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font: 400 16px/1 var(--sans); cursor: pointer; transition: transform .14s var(--ease), background-color .25s var(--ease), color .25s var(--ease); }
 .chip:active { transform: scale(.96); }
 .chip[aria-pressed="true"] { background: var(--brand); color: #fff; border-color: var(--brand); }
-.stage { position: relative; margin-top: 18px; aspect-ratio: 4 / 5; border-radius: 50% 50% 20px 20px / 32% 32% 20px 20px; overflow: hidden; background: var(--blush-2); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.stage img.next { clip-path: inset(0 0 0 100%); }
-.stage img.next.go { clip-path: inset(0 0 0 0); transition: clip-path .75s var(--enter); }
+/* the pressed chip fills like ink (at rest it looks exactly like a filled chip) */
+.chip { position: relative; isolation: isolate; }
+.chip::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--brand); z-index: -1; transform: scale(.85); opacity: 0; transition: transform .25s var(--ease), opacity .2s var(--ease); pointer-events: none; }
+.js .chip[aria-pressed="true"] { transition: transform .14s var(--ease), color .25s var(--ease), background-color 0s .25s; }
+.js .chip[aria-pressed="true"]::before { transform: none; opacity: 1; }
+.stage { position: relative; margin-top: 18px; aspect-ratio: 4 / 5; border-radius: 50% 50% 20px 20px / 32% 32% 20px 20px; overflow: hidden; background: var(--blush-2); touch-action: pan-y; user-select: none; -webkit-user-select: none; clip-path: inset(-1px); }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+/* gallery signature: the photo leans to the thumb (individual translate / scale, so they never fight a transform),
+   then the next photo wipes in from the side it was asked for, settling from a slight zoom */
+.stage img.leaning { scale: 1.08; }
+.stage img.next { clip-path: inset(0 0 0 100%); scale: 1.06; }
+.stage img.next.back { clip-path: inset(0 100% 0 0); }
+.stage img.next.go { clip-path: inset(0 0 0 0); scale: 1; transition: clip-path .7s var(--enter), scale .9s var(--enter); }
+.stage:focus-visible { outline: 2px solid var(--brand); outline-offset: -4px; }
 .stage-count { position: absolute; right: 14px; bottom: 14px; background: rgba(252, 248, 245, .94); font: 500 13px/1 var(--sans); letter-spacing: .12em; padding: 8px 12px; border-radius: 99px; }
-.js:not(.rv-fail) .stage.rv:not(.in) { clip-path: inset(18% 0 0 0); }
+.cnt { display: inline-block; position: relative; overflow: hidden; vertical-align: top; line-height: 1; }
+.cnt > span { display: block; }
+.cnt > .o { position: absolute; left: 0; top: 0; animation: cntOut .28s var(--ease) forwards; }
+.cnt > .n { animation: cntIn .28s var(--ease); }
+.cnt.dn > .o { animation-name: cntOutD; } .cnt.dn > .n { animation-name: cntInD; }
+@keyframes cntOut { to { transform: translateY(-100%); } }
+@keyframes cntIn { from { transform: translateY(100%); } }
+@keyframes cntOutD { to { transform: translateY(100%); } }
+@keyframes cntInD { from { transform: translateY(-100%); } }
+/* gallery scene: the big arch fills from the bottom, its photo settles, then the thumbs come in */
+.stage.rv { transition: opacity .9s var(--enter), clip-path 1.1s var(--enter); }
+.stage > img { transition: transform 1.5s var(--enter); }
+.stage-count { transition: opacity .4s var(--ease) .7s; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .stage.rv:not(.in) { clip-path: inset(100% 0 0 0); }
+  .js:not(.rv-fail) .stage.rv:not(.in) > img { transform: scale(1.06); }
+  .js:not(.rv-fail) .stage.rv:not(.in) .stage-count { opacity: 0; }
+}
 .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
 .thumb { padding: 0; border: 0; background: var(--blush-2); aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; cursor: pointer; min-height: 44px; position: relative; transition: transform .14s var(--ease); }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .thumb:active { transform: scale(.95); }
-.thumb[aria-pressed="true"]::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--brand); border-radius: 10px; }
+.thumb::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--brand); border-radius: 10px; opacity: 0; transform: scale(1.08); transition: opacity .2s var(--ease), transform .2s var(--ease); pointer-events: none; }
+.thumb[aria-pressed="true"]::after { opacity: 1; transform: none; }
+.js:not(.rv-fail) .thumbs.rv:not(.in) { opacity: 1; }
+.thumb { --i: 7; }
+.thumb:nth-child(1) { --i: 0; } .thumb:nth-child(2) { --i: 1; } .thumb:nth-child(3) { --i: 2; } .thumb:nth-child(4) { --i: 3; }
+.thumb:nth-child(5) { --i: 4; } .thumb:nth-child(6) { --i: 5; } .thumb:nth-child(7) { --i: 6; }
+@media (prefers-reduced-motion: no-preference) {
+  /* thumbnails are simply there on the first reveal; they enter only after a filter change */
+  .js .thumbs.redraw .thumb img { animation: thumbIn .26s var(--ease) calc(var(--i) * 30ms) backwards; }
+  .js .thumbs.redraw.quiet .thumb img { animation: none; }
+}
+@keyframes thumbIn { from { opacity: 0; transform: translateY(6px); } }
 .gal-ig { margin-top: 6px; }
 
 /* ---------- story ---------- */
 .story-grid { display: grid; gap: 26px; }
 .story-pic { border-radius: 20px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--blush-2); }
 .story-pic img { width: 100%; height: 100%; object-fit: cover; }
-.js:not(.rv-fail) .story-pic.rv:not(.in) { clip-path: inset(0 100% 0 0 round 20px); }
+.story-pic.rv { clip-path: inset(-1px round 21px); }
+.story-pic img { transition: transform 1.4s var(--enter); }
 .studio-points { list-style: none; padding: 0; margin: 20px 0 0; border-top: 1px solid var(--line); }
 .studio-points li { padding: 12px 0; border-bottom: 1px solid var(--line); display: flex; gap: 14px; align-items: baseline; }
+/* story scene: a corner of the studio wipes open and settles, then three promises are ruled in with the gold thread's pen.
+   The row's own border turns transparent (height unchanged) and a drawn line sits exactly where it was. */
+.js .studio-points.rv li { position: relative; border-bottom-color: transparent; --d: 0s; }
+.js .studio-points.rv li::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--line); transform-origin: left; transition: transform .9s var(--draw) var(--d); }
+.studio-points li > span, .studio-points li > div { transition: opacity .6s var(--enter) calc(var(--d, 0s) + .1s), transform .6s var(--enter) calc(var(--d, 0s) + .1s); }
+.js .studio-points.rv li:nth-child(2) { --d: .14s; } .js .studio-points.rv li:nth-child(3) { --d: .24s; }
+.js:not(.rv-fail) .studio-points.rv:not(.in) { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .story-pic.rv:not(.in) { clip-path: inset(0 100% 0 0 round 20px); }
+  .js:not(.rv-fail) .story-pic.rv:not(.in) img { transform: scale(1.08); }
+  .js:not(.rv-fail) .studio-points.rv:not(.in) li::after { transform: scaleX(0); }
+  .js:not(.rv-fail) .studio-points.rv:not(.in) li > span, .js:not(.rv-fail) .studio-points.rv:not(.in) li > div { opacity: 0; transform: translateY(6px); }
+}
 .studio-points li > span { font: italic 500 18px/1 var(--serif); color: var(--gold); min-width: 22px; }
 .studio-points li div { color: var(--muted); font-size: 16px; }
 .studio-points li div b { display: block; font: 500 23px/1.15 var(--serif); color: var(--ink); margin-bottom: 2px; }
@@ -207,18 +342,38 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .quote::before { content: "\201C"; font: 500 52px/0.6 var(--serif); color: var(--gold); display: block; height: 18px; }
 .quote blockquote { margin: 0; font: 500 21px/1.33 var(--serif); }
 .quote cite { display: block; margin-top: 10px; font: 500 13px/1.3 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--brand); font-style: normal; }
-.js:not(.rv-fail) .quote.rv:not(.in) blockquote { transform: translateY(14px); }
-.quote blockquote { transition: transform 1s var(--enter); }
+/* kind-words scene: each quote opens with its gold mark, then the words, then the name. 4.9 and 352 never move. */
+.quote { --q: 0s; }
+.quote::before { transition: opacity .5s var(--enter) var(--q), transform .5s var(--enter) var(--q); }
+.quote blockquote { transition: opacity 1s var(--enter) calc(var(--q) + .12s), transform 1s var(--enter) calc(var(--q) + .12s); }
+.quote cite { transition: opacity .5s var(--ease) calc(var(--q) + .38s); }
+.js:not(.rv-fail) .quote.rv:not(.in) { opacity: 1; }
+.g-score.rv { transition: transform .14s var(--ease); }
+.g-score:active { transform: scale(.97); }
+.g-score .star { transition: transform .7s var(--enter), opacity .7s var(--enter); }
+.js:not(.rv-fail) .g-score.rv:not(.in) { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .quote.rv:not(.in)::before { opacity: 0; transform: translateY(-8px); }
+  .js:not(.rv-fail) .quote.rv:not(.in) blockquote { opacity: 0; transform: translateY(14px); }
+  .js:not(.rv-fail) .quote.rv:not(.in) cite { opacity: 0; }
+  .js:not(.rv-fail) .g-score.rv:not(.in) .star { opacity: 0; transform: scale(.6) rotate(-30deg); }
+}
 
 /* ---------- steps ---------- */
 .steps { list-style: none; margin: 30px 0 0; padding: 0; position: relative; }
-.steps::before { content: ""; position: absolute; left: 23px; top: 24px; bottom: 30px; width: 1px; background: var(--gold); transform-origin: top; transition: transform 1.6s var(--enter); }
-.js:not(.rv-fail) .steps.rv:not(.in)::before { transform: scaleY(0); }
-.steps li { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 18px; padding-bottom: 24px; }
+/* how-it-works scene: the gold line is drawn at an even speed and lights each step as it reaches it */
+.steps::before { content: ""; position: absolute; left: 23px; top: 24px; bottom: 30px; width: 1px; background: var(--gold); transform-origin: top; transition: transform 1.6s linear; }
+.steps li { position: relative; display: grid; grid-template-columns: 48px 1fr; gap: 18px; padding-bottom: 24px; --d: 0s; }
 .steps li:last-child { padding-bottom: 0; }
-.steps .n { width: 48px; height: 48px; border-radius: 50%; background: var(--paper); border: 1px solid var(--gold); display: grid; place-items: center; font: italic 500 20px/1 var(--serif); color: var(--brand); position: relative; transition: transform .7s var(--enter), opacity .7s var(--ease); }
-.js:not(.rv-fail) .steps.rv:not(.in) .n { transform: scale(.7); opacity: 0; }
-.steps li:nth-child(2) .n { transition-delay: .25s; } .steps li:nth-child(3) .n { transition-delay: .5s; } .steps li:nth-child(4) .n { transition-delay: .75s; }
+.steps .n { width: 48px; height: 48px; border-radius: 50%; background: var(--paper); border: 1px solid var(--gold); display: grid; place-items: center; font: italic 500 20px/1 var(--serif); color: var(--brand); position: relative; transition: transform .6s var(--enter) var(--d), opacity .6s var(--enter) var(--d); }
+.steps li > div { transition: opacity .6s var(--enter) calc(var(--d) + .08s), transform .6s var(--enter) calc(var(--d) + .08s); }
+.steps li:nth-child(2) { --d: .36s; } .steps li:nth-child(3) { --d: .72s; } .steps li:nth-child(4) { --d: 1.08s; }
+.js:not(.rv-fail) .steps.rv:not(.in) { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .steps.rv:not(.in)::before { transform: scaleY(0); }
+  .js:not(.rv-fail) .steps.rv:not(.in) .n { transform: scale(.85); opacity: 0; }
+  .js:not(.rv-fail) .steps.rv:not(.in) li > div { opacity: 0; transform: translateY(8px); }
+}
 .steps h3 { font-size: 27px; line-height: 1.1; margin-top: 8px; }
 .steps p { color: var(--muted); margin-top: 4px; font-size: 16px; }
 
@@ -232,6 +387,16 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .reels a:active { transform: scale(.96); }
 .reels img { width: 100%; height: 100%; object-fit: cover; }
 .reels .ic { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; color: #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.4)); }
+/* instagram scene: three reels develop like photos (fade + settle, deliberately not the arch clip) */
+.reels a { --d: 0s; }
+.reels a:nth-child(2) { --d: .07s; } .reels a:nth-child(3) { --d: .12s; }
+.reels img { transition: opacity .9s var(--enter) var(--d), transform .9s var(--enter) var(--d); }
+.reels .ic { transition: opacity .3s var(--ease) calc(var(--d) + .45s), transform .3s var(--ease) calc(var(--d) + .45s); }
+.js:not(.rv-fail) .reels.rv:not(.in) { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .reels.rv:not(.in) img { opacity: 0; transform: scale(1.06); }
+  .js:not(.rv-fail) .reels.rv:not(.in) .ic { opacity: 0; transform: scale(.6); }
+}
 
 /* ---------- faq + enquiry ---------- */
 .split { display: grid; gap: 56px; }
@@ -241,10 +406,17 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .faq-list summary::-webkit-details-marker { display: none; }
 .faq-list summary::after { content: "+"; font: 300 28px/1 var(--sans); color: var(--brand); transition: transform .25s var(--ease); flex: none; }
 .faq-list details[open] summary::after { transform: rotate(45deg); }
+.faq-list summary:active::after { transform: scale(.9); }
+.faq-list details[open] summary:active::after { transform: rotate(45deg) scale(.9); }
 .faq-list details p { color: var(--muted); padding: 0 0 18px; }
 .faq-list details p a { color: var(--brand-deep); }
-.js:not(.rv-fail) .faq-list.rv:not(.in) details { opacity: 0; transform: translateY(10px); }
-.faq-list details:nth-child(2) { transition-delay: .07s; } .faq-list details:nth-child(3) { transition-delay: .14s; } .faq-list details:nth-child(4) { transition-delay: .21s; }
+/* an opened answer fades in; the height never animates, closing is instant */
+.js .faq-list details[open] > p { animation: faqIn .26s var(--ease) both; }
+@keyframes faqIn { from { opacity: 0; transform: translateY(-4px); } }
+.faq-list details:nth-child(2) { transition-delay: .06s; } .faq-list details:nth-child(3) { transition-delay: .11s; } .faq-list details:nth-child(4) { transition-delay: .15s; }
+@media (prefers-reduced-motion: no-preference) {
+  .js:not(.rv-fail) .faq-list.rv:not(.in) details { opacity: 0; transform: translateY(10px); }
+}
 .prebook { margin-top: 12px; font: italic 500 21px/1.35 var(--serif); color: var(--brand-deep); }
 .form { margin-top: 20px; background: var(--blush); border-radius: 24px; padding: 22px 16px; display: grid; gap: 18px; }
 .fld { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -261,7 +433,13 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .opts input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
 .dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dates .fld input { padding: 0 10px; font-size: 16px; }
-.preview { background: var(--paper); border-radius: 14px; padding: 14px; font-size: 16px; color: var(--muted); line-height: 1.5; }
+.preview { background: var(--paper); border-radius: 14px; padding: 14px; font-size: 16px; color: var(--muted); line-height: 1.5; position: relative; isolation: isolate; }
+/* the message box answers: a soft flash when the message changes, a blush glow when it is sent (behind the text) */
+.preview::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--blush-2); opacity: 0; z-index: -1; pointer-events: none; }
+.preview.flash::after { animation: flash .4s var(--ease); }
+.preview.glow::after { animation: glow .5s var(--ease); }
+@keyframes flash { from { opacity: .5; } to { opacity: 0; } }
+@keyframes glow { from { opacity: .8; } to { opacity: 0; } }
 .preview b { display: block; font: 500 12.5px/1.3 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--brand); margin-bottom: 4px; }
 .or { font-size: 16px; color: var(--muted); text-align: center; }
 .or a, .faq-list p a { display: inline-block; padding: 11px 0; margin: -11px 0; color: var(--brand-deep); }
@@ -275,6 +453,11 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .card-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 10px 8px 6px; }
 .studio-card { background: var(--blush); border-radius: 22px; padding: 14px 12px 10px; transition: opacity .8s var(--ease), transform .9s var(--enter); }
 .js:not(.rv-fail) .studio-card.rv:not(.in) { transform: translateY(14px); }
+.studio-card:nth-child(2) { transition-delay: .15s; }
+.studio-card .call { transition: transform .14s var(--ease); }
+.studio-card .call:active { transform: scale(.97); }
+.map { transition: transform .14s var(--ease); }
+.map:active { transform: scale(.98); }
 .map { position: relative; display: block; height: 128px; border-radius: 14px; overflow: hidden; text-decoration: none; background: #efe3dc; background-image: linear-gradient(#e7d5cc 1px, transparent 1px), linear-gradient(90deg, #e7d5cc 1px, transparent 1px); background-size: 26px 26px; }
 .map .road { position: absolute; background: #fff; border-radius: 4px; }
 .map .r1 { left: -10%; right: -10%; top: 54%; height: 10px; transform: rotate(-8deg); }
@@ -293,7 +476,8 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 .foot-logo { height: 50px; }
 .foot p { color: var(--muted); font-size: 16px; margin-top: 10px; }
 .foot nav { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 12px; }
-.foot nav a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; text-decoration: none; font-size: 16px; letter-spacing: .06em; color: var(--brand-deep); }
+.foot nav a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; text-decoration: none; font-size: 16px; letter-spacing: .06em; color: var(--brand-deep); transition: transform .14s var(--ease); }
+.foot nav a:active { transform: scale(.97); }
 
 /* ---------- sticky book bar (phones) ---------- */
 .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; gap: 10px; padding: 10px var(--pad) calc(10px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line); transform: translateY(110%); visibility: hidden; transition: transform .35s var(--ease), visibility 0s .35s; }
@@ -341,9 +525,20 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   .chips { flex-wrap: wrap; overflow: visible; margin: 22px 0 0; padding: 0; }
   .story-grid { grid-template-columns: 1.1fr 1fr; gap: 64px; align-items: center; }
   .quotes { grid-template-columns: repeat(3, 1fr); gap: 36px; }
+  .quote:nth-child(2) { --q: .12s; } .quote:nth-child(3) { --q: .2s; }
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
   .steps::before { left: 24px; right: 24px; top: 24px; bottom: auto; width: auto; height: 1px; transform-origin: left; }
+  .js:not(.rv-fail) .steps.rv:not(.in)::before { transform: none; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
   .js:not(.rv-fail) .steps.rv:not(.in)::before { transform: scaleX(0); }
+}
+/* desktop with a mouse: photos lean in a touch on hover */
+@media (hover: hover) and (pointer: fine) {
+  .shoot:hover img, .reels a:hover img, .events:hover img { transform: scale(1.04); transition: transform .7s var(--enter), clip-path 1s var(--enter); }
+  .thumb:hover img { transform: scale(1.06); transition: transform .3s var(--ease); }
+}
+@media (min-width: 1024px) {
   .steps li { grid-template-columns: 1fr; padding: 0; }
   .split { grid-template-columns: 1fr 1fr; gap: 72px; align-items: start; }
   .bar { display: none; }
@@ -421,6 +616,13 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
       </div>
     </div>
   </section>
+  <script>(function(){var r=document.documentElement,f=function(){r.dataset.opening='done'};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){f();return}
+  var t0=performance.now(),rd=function(i,min){if(!i)return;var on=0,go=function(){if(on)return;on=1;var w=min-(performance.now()-t0);w>0?setTimeout(function(){i.classList.add('ready')},w):i.classList.add('ready')};
+  if(i.complete)go();else{i.addEventListener('load',go);i.addEventListener('error',go);setTimeout(go,400)}};
+  rd(document.querySelector('.pair .tall img'),0);rd(document.querySelector('.pair .small img'),550);
+  var c=document.querySelector('.pair .small figcaption');c&&c.addEventListener('animationend',f,{once:true});
+  requestAnimationFrame(function(){setTimeout(f,2200)});})();</script>
 
   <!-- sessions -->
   <section id="shoots" class="shoots">
@@ -448,8 +650,8 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
     <div class="wrap">
       <div class="when-head">
         <div>
-          <p class="eyebrow">When to book</p>
-          <h2 class="h2">The right time <em>for each stage</em></h2>
+          <p class="eyebrow rv">When to book</p>
+          <h2 class="h2 rv">The right time <em>for each stage</em></h2>
         </div>
         <p class="lede">Newborn sessions are best in the first few weeks, so it helps to book before your baby arrives.</p>
       </div>
@@ -469,8 +671,8 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   <section id="work">
     <div class="wrap gal-grid">
       <div class="gal-head">
-        <p class="eyebrow">Gallery</p>
-        <h2 class="h2">From our <em>studio</em></h2>
+        <p class="eyebrow rv">Gallery</p>
+        <h2 class="h2 rv">From our <em>studio</em></h2>
         <div class="chips" role="group" aria-label="Show">
           <button class="chip" type="button" aria-pressed="true" data-f="all">All</button>
           <button class="chip" type="button" aria-pressed="false" data-f="maternity">Maternity</button>
@@ -479,11 +681,11 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
           <button class="chip" type="button" aria-pressed="false" data-f="family">Family</button>
         </div>
       </div>
-      <div class="stage rv" id="stage">
+      <div class="stage rv" id="stage" tabindex="0" role="group" aria-label="Gallery photo, use arrow keys">
         <img src="img/gal-n1-960.webp" srcset="img/gal-n1-640.webp 640w, img/gal-n1-960.webp 960w, img/gal-n1-1200.webp 1200w" sizes="(min-width: 1024px) 460px, calc(100vw - 40px)" width="960" height="1200" loading="lazy" alt="A newborn in a teddy-ear bonnet asleep in a wooden barrel">
         <span class="stage-count" id="stageCount">1 / 15</span>
       </div>
-      <div class="thumbs" id="thumbs"></div>
+      <div class="thumbs rv" id="thumbs"></div>
       <a class="textlink gal-ig" href="https://instagram.com/bumptobornphotography_cbe" target="_blank" rel="noopener">More on Instagram <svg aria-hidden="true" class="ic"><use href="#i-arrow"/></svg></a>
     </div>
   </section>
@@ -493,10 +695,10 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
     <div class="wrap story-grid">
       <figure class="story-pic rv"><img src="img/story-960.webp" srcset="img/story-640.webp 640w, img/story-960.webp 960w, img/story-1280.webp 1280w" sizes="(min-width: 1024px) 560px, calc(100vw - 40px)" width="960" height="540" loading="lazy" alt="A corner of the Coimbatore studio: a painted set, a cream sofa and a green wall"></figure>
       <div>
-        <p class="eyebrow">Our story</p>
-        <h2 class="h2">Only babies and bumps, <em>since 2023</em></h2>
+        <p class="eyebrow rv">Our story</p>
+        <h2 class="h2 rv">Only babies and bumps, <em>since 2023</em></h2>
         <p class="lede">Photographers since 2019. On 7 May 2023 we gave the studio over to maternity, newborn and baby photography alone, and more than 2,000 families across Tamil Nadu have trusted us since.</p>
-        <ul class="studio-points">
+        <ul class="studio-points rv">
           <li><span>i</span><div><b>Safe and gentle</b>Your baby's comfort comes first. Poses and props follow newborn safety practice.</div></li>
           <li><span>ii</span><div><b>Made for your family</b>Every set-up is designed around you.</div></li>
           <li><span>iii</span><div><b>Hand-finished photos</b>Every photo we deliver is retouched by hand.</div></li>
@@ -508,9 +710,9 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   <!-- reviews -->
   <section id="reviews" class="reviews">
     <div class="wrap">
-      <p class="eyebrow">Kind words</p>
-      <h2 class="h2">What families <em>tell Google</em></h2>
-      <a class="g-score" href="https://www.google.com/maps/search/?api=1&amp;query=Bump%20to%20Born%20Singanallur%20Coimbatore&amp;query_place_id=ChIJ9SuNBa5XqDsR1j1ZBD2CPzM" target="_blank" rel="noopener"><span class="star" aria-hidden="true">&#9733;</span><span><b>4.9</b> &middot; 352 Google reviews</span></a>
+      <p class="eyebrow rv">Kind words</p>
+      <h2 class="h2 rv">What families <em>tell Google</em></h2>
+      <a class="g-score rv" href="https://www.google.com/maps/search/?api=1&amp;query=Bump%20to%20Born%20Singanallur%20Coimbatore&amp;query_place_id=ChIJ9SuNBa5XqDsR1j1ZBD2CPzM" target="_blank" rel="noopener"><span class="star" aria-hidden="true">&#9733;</span><span><b>4.9</b> &middot; 352 Google reviews</span></a>
       <div class="quotes">
         <figure class="quote rv">
           <blockquote>&hellip;We did maternity shoots for both of our pregnancies and newborn shoots for both of our children, and every session has turned out beautifully.</blockquote>
@@ -531,8 +733,8 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   <!-- how -->
   <section class="how" id="how">
     <div class="wrap">
-      <p class="eyebrow">How it works</p>
-      <h2 class="h2">Four simple <em>steps</em></h2>
+      <p class="eyebrow rv">How it works</p>
+      <h2 class="h2 rv">Four simple <em>steps</em></h2>
       <ol class="steps rv">
         <li><span class="n">01</span><div><h3>Enquire</h3><p>Message us on WhatsApp or send the form below.</p></div></li>
         <li><span class="n">02</span><div><h3>A free 15-minute call</h3><p>Your ideas, your dates and anything your baby needs.</p></div></li>
@@ -546,10 +748,10 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   <section class="insta" id="insta">
     <div class="wrap">
       <div class="insta-head">
-        <h2 class="h3x">On <em>Instagram</em></h2>
+        <h2 class="h3x rv">On <em>Instagram</em></h2>
         <a class="textlink" href="https://instagram.com/bumptobornphotography_cbe" target="_blank" rel="noopener">@bumptobornphotography_cbe <svg aria-hidden="true" class="ic"><use href="#i-arrow"/></svg></a>
       </div>
-      <div class="reels">
+      <div class="reels rv">
         <a href="https://instagram.com/bumptobornphotography_cbe" target="_blank" rel="noopener" aria-label="A Murugan theme reel on Instagram"><img src="img/reel4-540.webp" width="540" height="960" loading="lazy" alt="A toddler dressed as little Murugan in front of peacock feathers"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></a>
         <a href="https://instagram.com/bumptobornphotography_cbe" target="_blank" rel="noopener" aria-label="A newborn reel on Instagram"><img src="img/reel1-540.webp" width="540" height="960" loading="lazy" alt="A newborn in a white wrap and round sunglasses"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></a>
         <a href="https://instagram.com/bumptobornphotography_cbe" target="_blank" rel="noopener" aria-label="A family reel on Instagram"><img src="img/reel5-360.webp" width="360" height="640" loading="lazy" alt="Parents and an older sibling holding a newborn"></a>
@@ -561,8 +763,8 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   <section id="faq">
     <div class="wrap split">
       <div>
-        <p class="eyebrow">Questions</p>
-        <h2 class="h2">Good to <em>know</em></h2>
+        <p class="eyebrow rv">Questions</p>
+        <h2 class="h2 rv">Good to <em>know</em></h2>
         <div class="faq-list rv">
           <details><summary>How do I book?</summary><p>Message us on WhatsApp or call <a href="tel:+918903318017">+91 89033 18017</a>. We take pre-bookings only.</p></details>
           <details><summary>When should we do the newborn session?</summary><p>Within the first 45 days, and best at 15 to 20 days old. Booking before your due date keeps that window free.</p></details>
@@ -571,8 +773,8 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
         </div>
       </div>
       <div id="enquire">
-        <p class="eyebrow">Enquire</p>
-        <h2 class="h2">Reserve <em>your date</em></h2>
+        <p class="eyebrow rv">Enquire</p>
+        <h2 class="h2 rv">Reserve <em>your date</em></h2>
         <p class="prebook">We work on pre-bookings only, and slots are limited, so message us early.</p>
         <form class="form rv" id="enq" novalidate>
           <fieldset class="fld full">
@@ -609,8 +811,8 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   <!-- visit: two studios -->
   <section class="visit" id="visit">
     <div class="wrap">
-      <p class="eyebrow">Our studios</p>
-      <h2 class="h2">Visit us in <em>Coimbatore or Trichy</em></h2>
+      <p class="eyebrow rv">Our studios</p>
+      <h2 class="h2 rv">Visit us in <em>Coimbatore or Trichy</em></h2>
       <p class="hours">Open all days, 9 am to 9 pm &middot; calls answered 24 hours</p>
       <div class="visit-grid">
         <div class="studio-card rv">
@@ -652,9 +854,7 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   function waHref(msg) { return WA + '?text=' + encodeURIComponent(msg); }
   function wire(a) { a.href = waHref(a.getAttribute('data-wa')); }
 
-  // opening ends: logo, line and the main action are on screen
-  function done() { root.dataset.opening = 'done'; }
-  if (reduce) done(); else requestAnimationFrame(function () { setTimeout(done, 1400); });
+  // the opening's done flag is set by the small script right after the hero (anchored to the hero's paint)
 
   function init() {
   // WhatsApp links: plain script, no library
@@ -662,9 +862,17 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('.btn[href*="wa.me"]');
     if (!a || reduce) return;
+    // closing moment: ring + the WhatsApp glyph nudges; the link itself is never delayed
     a.classList.remove('sent'); void a.offsetWidth; a.classList.add('sent');
     setTimeout(function () { a.classList.remove('sent'); }, 800);
+    if (a.id === 'enqSend') pulse(document.querySelector('.preview'), 'glow', 600);
   });
+  // re-trigger a one-off class animation (one forced layout per user action, never at load)
+  function pulse(el, cls, ms) {
+    if (!el || reduce) return;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el['_' + cls]); el['_' + cls] = setTimeout(function () { el.classList.remove(cls); }, ms);
+  }
 
   // menu
   var menu = document.getElementById('menu'), mBtn = document.querySelector('.menu-btn');
@@ -677,7 +885,18 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 
   // reveals: observer, plus a check on scroll so a fast flick never leaves text hidden
   var rvs = [].slice.call(document.querySelectorAll('.rv'));
-  function show(el) { el.classList.add('in'); }
+  // a window that fills over a photo that has not arrived would show an empty arch and then pop: wait (at most 600 ms)
+  // for the photo to decode. Reduced motion, a flicked-past section and an image already there reveal at once.
+  var WAITS = '.shoot, .stage, .story-pic, .events, .reels';
+  var recent = [];  // revealed in the last 2 s: if a flick carries them above the screen, they finish at once
+  function reveal(el) { el.classList.add('in'); recent.push([el, Date.now()]); if (el.id === 'stage') warm(); }
+  function show(el) {
+    var img = !reduce && !el.classList.contains('instant') && el.matches(WAITS) && el.querySelector('img');
+    if (!img || img.complete || !img.decode) { reveal(el); return; }
+    // at most 250 ms: if the photo is still not here, it simply appears when it lands, with no clip (never an empty window)
+    var once = 0, late = function () { if (once++) return; if (!img.complete) el.classList.add('bare'); reveal(el); };
+    Promise.race([img.decode(), new Promise(function (r) { setTimeout(r, 250); })]).then(late, late);
+  }
   // a section is laid out for good once it comes near (content-visibility only saves work on the first paint)
   var cvs = [].slice.call(document.querySelectorAll('main > section:not(.hero), .foot'));
   function settle() { var h = innerHeight; cvs = cvs.filter(function (s) { if (s.getBoundingClientRect().top < h * 2) { s.classList.add('cv-done'); return false; } return true; }); }
@@ -685,7 +904,19 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   function sweep() {
     settle();
     var h = innerHeight;
-    rvs = rvs.filter(function (el) { var r = el.getBoundingClientRect(); if (r.top < h * 0.92) { if (r.bottom < 0) el.classList.add('instant'); show(el); return false; } return true; });
+    rvs = rvs.filter(function (el) { var r = el.getBoundingClientRect(); if (r.top < h * 0.92) { if (r.bottom < 0) finishNow(el); show(el); return false; } return true; });
+    var now = Date.now();
+    recent = recent.filter(function (x) { if (now - x[1] > 2000) return false; if (x[0].getBoundingClientRect().bottom < 0) { finishNow(x[0]); return false; } return true; });
+  }
+  // finished at once, then given its motion back a frame later (the values are already final, so nothing replays),
+  // so the gallery, the date helper and the FAQ still move when the visitor scrolls back up
+  function finishNow(el) {
+    el.classList.add('instant');
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      getComputedStyle(el).opacity;
+      if (el.id === 'thumbs') el.classList.add('quiet');
+      el.classList.remove('instant');
+    }); });
   }
   var ticking = false;
   function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; sweep(); }); } }
@@ -705,6 +936,10 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
     e.preventDefault(); renderAll();
     requestAnimationFrame(function () { t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); if (history.replaceState) history.replaceState(null, '', id); });
   });
+  // opened from a link with a #section: lay everything out first, then land on it (the browser's own jump happened
+  // while the lower sections were still estimated by content-visibility, so it missed)
+  var ht = null; try { ht = location.hash.length > 1 && document.querySelector(location.hash); } catch (err) {}
+  if (ht) { renderAll(); requestAnimationFrame(function () { ht.scrollIntoView({ block: 'start' }); }); }
   // after load, lay the rest out one section per idle moment, so no single long task blocks the phone
   var idle = window.requestIdleCallback || function (f) { return setTimeout(f, 300); };
   function trickle() { if (!cvs.length) return; cvs.shift().classList.add('cv-done'); idle(trickle, { timeout: 2000 }); }
@@ -714,6 +949,25 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   var halo = document.querySelector('.halo');
   if (halo && 'IntersectionObserver' in window) new IntersectionObserver(function (es) { halo.classList.toggle('paused', !es[0].isIntersecting); }).observe(halo);
   document.addEventListener('visibilitychange', function () { if (halo) halo.classList.toggle('paused', document.hidden); });
+
+  // desktop with a mouse: Born drifts up faster than Bump as the hero scrolls away (individual `translate`, so it
+  // composes with the photos' and the halo's own transforms). Hero height comes from the observer, never a layout read.
+  if (!reduce && matchMedia('(min-width:1024px) and (pointer:fine)').matches && 'IntersectionObserver' in window) {
+    var hero = document.querySelector('.hero'), tall = hero.querySelector('.tall'), small = hero.querySelector('.small');
+    var heroH = 0, heroOn = true, pTick = false;
+    new IntersectionObserver(function (es) { heroH = es[0].boundingClientRect.height; heroOn = es[0].isIntersecting; }).observe(hero);
+    addEventListener('scroll', function () {
+      if (pTick || !heroOn || !heroH || root.dataset.opening !== 'done') return;
+      pTick = true;
+      requestAnimationFrame(function () {
+        pTick = false;
+        var k = Math.min(1, Math.max(0, scrollY / heroH));
+        tall.style.translate = '0 ' + (-24 * k).toFixed(1) + 'px';
+        small.style.translate = '0 ' + (-56 * k).toFixed(1) + 'px';
+        if (halo) halo.style.translate = '0 ' + (-12 * k).toFixed(1) + 'px';
+      });
+    }, { passive: true });
+  }
 
   // sticky book bar: only once the hero buttons have scrolled away
   var bar = document.getElementById('bar'), heroCta = document.querySelector('.hero-cta');
@@ -743,59 +997,154 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
   var stage = document.getElementById('stage'), count = document.getElementById('stageCount'), thumbs = document.getElementById('thumbs');
   var chips = [].slice.call(document.querySelectorAll('.chip')), list = G.slice(), cur = 0, busy = false;
   function srcset(g) { return g[3].map(function (w) { return 'img/gal-' + g[0] + '-' + w + '.webp ' + w + 'w'; }).join(', '); }
-  var pending = null;
+  var pending = null, pendDir = 1;
   function drawThumbs() {
     thumbs.innerHTML = '';
     list.forEach(function (g, n) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'thumb'; b.setAttribute('aria-label', 'Show photo ' + (n + 1)); b.setAttribute('aria-pressed', n === cur ? 'true' : 'false');
       b.innerHTML = '<img src="img/gal-' + g[0] + '-320.webp" width="320" height="400" loading="lazy" alt="">';
-      b.addEventListener('click', function () { go(n); });
+      b.addEventListener('click', function () { go(n, n > cur ? 1 : -1); });
       thumbs.appendChild(b);
     });
   }
-  function go(i, force) {
+  function photo(g) {
+    var img = new Image();
+    img.alt = g[2]; img.width = 960; img.height = 1200;
+    img.sizes = '(min-width: 1024px) 460px, calc(100vw - 40px)'; img.srcset = srcset(g); img.src = 'img/gal-' + g[0] + '-' + g[3][g[3].length - 1] + '.webp';
+    return img;
+  }
+  // warm-up: decode the neighbours in an idle moment, so a swipe never waits on the network
+  var warmed = {};
+  function warm(tries) {
+    if (!list || !list.length) return;
+    // let the thumbnails finish first: they are what the visitor sees, the neighbours are only for the next swipe
+    var waiting = [].some.call(thumbs.querySelectorAll('img'), function (t) { return !t.complete; });
+    if (waiting && (tries || 0) < 6) { setTimeout(function () { warm((tries || 0) + 1); }, 700); return; }
+    idle(function () {
+      [cur + 1, cur - 1].forEach(function (n) {
+        var g = list[(n + list.length) % list.length];
+        if (!g || warmed[g[0]]) return;
+        warmed[g[0]] = 1; var im = photo(g); if (im.decode) im.decode().catch(function () {});
+      });
+    });
+  }
+  // the counter rolls (an index, not a business fact); the pill keeps the width the text gives it
+  var cntEl = null;
+  function setCount(n, dir) {
+    var total = ' / ' + list.length;
+    if (!cntEl || reduce || !dir) { count.innerHTML = '<span class="cnt"><span>' + n + '</span></span>' + total; cntEl = count.firstChild; return; }
+    count.lastChild.nodeValue = total;
+    [].forEach.call(cntEl.querySelectorAll('.o'), function (o) { o.remove(); });
+    var old = cntEl.lastChild, nw = document.createElement('span');
+    nw.textContent = n; nw.className = 'n';
+    old.className = 'o';
+    cntEl.classList.toggle('dn', dir < 0);
+    cntEl.appendChild(nw);
+    setTimeout(function () { if (old.parentNode) old.remove(); }, 300);
+  }
+  function go(i, dir, force) {
     i = (i + list.length) % list.length;
-    if (busy) { pending = i; return; }  // remember the last tap during a transition
+    if (busy) { pending = i; pendDir = dir || 1; return; }  // remember the last tap or swipe during a transition
     if (i === cur && !force) return;
+    dir = dir || 1;
     busy = true; var prevCur = cur; cur = i;
     var g = list[i];
     [].forEach.call(thumbs.children, function (b, n) { b.setAttribute('aria-pressed', n === i ? 'true' : 'false'); });
-    count.textContent = (i + 1) + ' / ' + list.length;
-    var img = new Image();
-    img.className = 'next'; img.alt = g[2]; img.width = 960; img.height = 1200;
-    img.sizes = '(min-width: 1024px) 460px, calc(100vw - 40px)'; img.srcset = srcset(g); img.src = 'img/gal-' + g[0] + '-' + g[3][g[3].length - 1] + '.webp';
+    setCount(i + 1, force ? 0 : dir);
+    var img = photo(g);
+    img.className = dir < 0 ? 'next back' : 'next';
     var finish = function () {
       var old = stage.querySelectorAll('img');
       stage.insertBefore(img, count);
-      if (reduce) { img.classList.remove('next'); [].forEach.call(old, function (o) { o.remove(); }); busy = false; next(); return; }
+      if (reduce) { img.className = ''; [].forEach.call(old, function (o) { o.remove(); }); busy = false; next(); return; }
+      // the outgoing photo slides a little under the wipe (parallax), from wherever the thumb left it; it never fades
+      [].forEach.call(old, function (o) { o.style.transition = 'translate .7s var(--enter)'; o.style.translate = (dir * -8) + '% 0'; });
       requestAnimationFrame(function () { requestAnimationFrame(function () { img.classList.add('go'); }); });
-      setTimeout(function () { img.classList.remove('next', 'go'); [].forEach.call(old, function (o) { o.remove(); }); busy = false; next(); }, 800);
+      setTimeout(function () { img.className = ''; [].forEach.call(old, function (o) { o.remove(); }); busy = false; warm(); next(); }, 760);
     };
     var keep = function () {  // the photo failed to load: stay on the current one
       cur = prevCur; busy = false;
       [].forEach.call(thumbs.children, function (b, n) { b.setAttribute('aria-pressed', n === cur ? 'true' : 'false'); });
-      count.textContent = (cur + 1) + ' / ' + list.length; next();
+      setCount(cur + 1, 0);
+      [].forEach.call(stage.querySelectorAll('img'), function (o) { o.style.transition = 'translate .3s var(--ease), scale .3s var(--ease)'; o.style.translate = '0px 0px'; o.classList.remove('leaning'); });
+      next();
     };
     (img.decode ? img.decode() : Promise.resolve()).then(finish, keep);
   }
-  function next() { if (pending !== null) { var p = pending; pending = null; go(p); } 
-  }
+  function next() { if (pending !== null) { var p = pending; pending = null; go(p, pendDir); } }
   function filter(f) {
     chips.forEach(function (c) { c.setAttribute('aria-pressed', c.getAttribute('data-f') === f ? 'true' : 'false'); });
     list = f === 'all' ? G.slice() : G.filter(function (g) { return g[1] === f; });
-    cur = -1; busy = false; pending = null; go(0, true); drawThumbs();
+    cur = -1; busy = false; pending = null; go(0, 1, true); drawThumbs();
+    thumbs.classList.remove('quiet'); thumbs.classList.add('redraw');  // the new thumbs come in quickly, without the first reveal's wait
   }
   chips.forEach(function (c) { c.addEventListener('click', function () { filter(c.getAttribute('data-f')); }); });
   [].forEach.call(document.querySelectorAll('.shoot[data-filter]'), function (a) { a.addEventListener('click', function () { filter(a.getAttribute('data-filter')); }); });
   drawThumbs();
-  var x0 = null, y0 = 0;
-  stage.addEventListener('pointerdown', function (e) { x0 = e.clientX; y0 = e.clientY; });
+  setCount(1, 0);
+
+  // the photo follows the thumb: a horizontal drag (pan-y keeps vertical scrolling native) moves it up to 40 px;
+  // a long or quick enough swipe drives the wipe, anything less springs back from where it is
+  var x0 = null, y0 = 0, dragging = false, dx = 0, samples = [], lean = null, lTick = false, sw = 360;
+  function curImg() { var ims = stage.querySelectorAll('img'); return ims[ims.length - 1]; }
+  function settle0() {
+    if (!lean) return;
+    var im = lean; lean = null;
+    if (reduce) { im.style.translate = ''; im.classList.remove('leaning'); return; }
+    im.style.transition = 'translate .3s var(--ease), scale .3s var(--ease)';
+    im.style.translate = '0px 0px'; im.style.scale = ''; im.classList.remove('leaning');
+  }
+  stage.addEventListener('pointerdown', function (e) {
+    if (!e.isPrimary || busy) return;
+    x0 = e.clientX; y0 = e.clientY; dragging = false; dx = 0; samples = [{ x: e.clientX, t: e.timeStamp }];
+    warm();
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (x0 === null || busy) return;
+    var mx = e.clientX - x0, my = e.clientY - y0;
+    samples.push({ x: e.clientX, t: e.timeStamp }); if (samples.length > 8) samples.shift();
+    if (!dragging) {
+      if (Math.abs(mx) > 8 && Math.abs(mx) > 1.2 * Math.abs(my)) {
+        dragging = true;
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+        if (!reduce) { lean = curImg(); sw = stage.clientWidth || 360; lean.style.transition = 'none'; lean.classList.add('leaning'); }
+      } else return;
+    }
+    dx = mx;
+    if (lean && !lTick) {
+      lTick = true;
+      requestAnimationFrame(function () {
+        lTick = false; if (!lean) return;
+        // follows the finger at 0.6, up to 40 px; the zoom that hides the edges is set in the same frame as the move
+        // (never lagging behind it), at least 1.08, with ~2 px to spare on each side
+        var tx = Math.max(-40, Math.min(40, dx * 0.6)), sc = Math.max(1.08, (sw + 2 * Math.abs(tx) + 4) / sw);
+        lean.style.scale = sc.toFixed(4);
+        lean.style.translate = tx.toFixed(1) + 'px 0px';
+      });
+    }
+  });
   stage.addEventListener('pointerup', function (e) {
     if (x0 === null) return;
-    var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(cur + (dx < 0 ? 1 : -1));
+    var wasDrag = dragging; dx = e.clientX - x0; x0 = null; dragging = false;
+    if (!wasDrag) return;
+    // velocity over the last ~80 ms of movement; the lift point counts only if the finger actually moved to it
+    // (a lift at the same x ~30 ms later used to halve the speed of a short flick)
+    var last = samples[samples.length - 1];
+    if (e.clientX !== last.x) { samples.push({ x: e.clientX, t: e.timeStamp }); last = samples[samples.length - 1]; }
+    var win = samples.filter(function (s) { return s.t >= last.t - 80; });
+    var a = win.length > 1 ? win[0] : samples[0], v = last.t > a.t ? (last.x - a.x) / (last.t - a.t) : 0;
+    var f0 = samples[0], vAll = last.t > f0.t ? (last.x - f0.x) / (last.t - f0.t) : 0;  // a quick one-motion flick
+    if (Math.abs(vAll) > Math.abs(v)) v = vAll;
+    if (Math.abs(dx) > 40 || (Math.abs(v) > 0.25 && Math.abs(dx) > 12)) {
+      var d = dx < 0 ? 1 : -1, im = lean; lean = null; go(cur + d, d);
+      if (!busy) { lean = im; settle0(); }
+    } else settle0();
   });
-  stage.addEventListener('pointercancel', function () { x0 = null; });
+  stage.addEventListener('pointercancel', function () { x0 = null; dragging = false; settle0(); });
+  stage.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1, -1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1, 1); }
+  });
 
   // dates without Intl (its first call is slow on a cheap phone)
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -805,10 +1154,20 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
 
   // when to book: the baby's date of birth points at the right session
   var dob = document.getElementById('dob'), out = document.getElementById('calcOut'), stagesLi = document.querySelectorAll('.stages li');
+  // the answer crossfades once per real change (date inputs fire both input and change), and the matching card pings
+  var lastMsg = out.innerHTML, swapT = 0;
+  function put(msg, hit) {
+    if (msg === lastMsg) return;
+    lastMsg = msg;
+    [].forEach.call(stagesLi, function (li) { li.classList.remove('hit'); });
+    if (hit >= 0) { stagesLi[hit].classList.add('hit'); pulse(stagesLi[hit], 'ping', 700); }
+    if (reduce) { out.innerHTML = msg; return; }
+    out.classList.add('swap'); clearTimeout(swapT);
+    swapT = setTimeout(function () { out.innerHTML = lastMsg; out.classList.remove('swap'); }, 120);
+  }
   function calc() {
     var d = dob.value && parse(dob.value);
-    [].forEach.call(stagesLi, function (li) { li.classList.remove('hit'); });
-    if (!d || isNaN(d)) { out.textContent = 'Add a date to see which session fits.'; return; }
+    if (!d || isNaN(d)) { put('Add a date to see which session fits.', -1); return; }
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var age = Math.round((today - d) / DAY), w15 = new Date(+d + 15 * DAY), w20 = new Date(+d + 20 * DAY), hit = -1, msg;
     if (age < 0) { msg = 'Due on ' + nice(d) + '. The best newborn days would be <b>' + nice(w15) + ' to ' + nice(w20) + '</b>, so book before your baby arrives.'; hit = 0; }
@@ -816,8 +1175,7 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
     else if (age < 183) { var mo = Math.floor(age / 30.4); msg = 'Your baby is about ' + mo + (mo === 1 ? ' month' : ' months') + ' old: an <b>infant</b> session fits now.'; hit = 1; }
     else if (age <= 730) { msg = 'Your little one is about ' + Math.floor(age / 30.4) + ' months old: a <b>sitter</b> session, once they sit up on their own.'; hit = 2; }
     else { msg = 'For older little ones, a <b>family</b> session is a lovely fit.'; }
-    out.innerHTML = msg;
-    if (hit >= 0) stagesLi[hit].classList.add('hit');
+    put(msg, hit);
   }
   dob.addEventListener('input', calc); dob.addEventListener('change', calc);
 
@@ -830,9 +1188,16 @@ main > section:not(.hero):not(.cv-done), .foot:not(.cv-done) { content-visibilit
     if (b && !isNaN(b)) msg += " Baby's birth / due date: " + nice(b) + '.';
     if (s && !isNaN(s)) msg += ' Preferred shoot date: ' + nice(s) + '.';
     if (name) msg += ' Name: ' + name + '.';
-    prev.textContent = msg; send.href = waHref(msg);
+    if (msg !== prev.textContent) {
+      // a gentle "your message updated", at most every 250 ms (never on the first build)
+      var now = Date.now();
+      if (built && now - lastFlash > 250) { lastFlash = now; pulse(prev.parentNode, 'flash', 450); }
+      prev.textContent = msg;
+    }
+    send.href = waHref(msg); built = true;
     return msg;
   }
+  var built = false, lastFlash = 0;
   form.addEventListener('input', build); form.addEventListener('change', build);
   form.addEventListener('submit', function (e) { e.preventDefault(); build(); window.open(send.href, '_blank', 'noopener'); });
   build();

@@ -21,23 +21,40 @@
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/marcellus-400-latin.woff2" crossorigin>
 <link rel="preload" as="image" media="(max-width: 767px), (orientation: portrait)" imagesrcset="assets/img/hero-p3-640.webp 640w, assets/img/hero-p3-960.webp 960w, assets/img/hero-p3-1180.webp 1180w" imagesizes="100vw" fetchpriority="high">
 <link rel="preload" as="image" media="(min-width: 768px) and (orientation: landscape)" imagesrcset="assets/img/hero-l-960.webp 960w, assets/img/hero-l-1440.webp 1440w, assets/img/hero-l-2000.webp 2000w, assets/img/hero-l-2560.webp 2560w, assets/img/hero-l-2880.webp 2880w" imagesizes="100vw" fetchpriority="high">
-<link rel="stylesheet" href="site.css?v=2">
+<link rel="stylesheet" href="site.css?v=4">
 <script>
   (function (d) {
     var calm = matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]still/.test(location.search);
     d.classList.add('js', calm ? 'calm' : 'motion');
     // If site.js never runs, show everything after 2.5 s
     setTimeout(function () { if (!window.__aara) d.classList.add('rv-fail'); }, 2500);
-    // The opening is pure CSS; it ends at 1.6 s (at once when motion is reduced)
-    setTimeout(function () { d.dataset.opening = 'done'; }, calm ? 0 : 1600);
+    // The headline and buttons run on the clock (pure CSS). The photo's light beats (settle, beam, glint) wait for
+    // the photo, but never more than 0.4 s. The opening is called done 1.3 s after they start, or 1.8 s after first
+    // paint, whichever comes first (timers run late on a busy phone; the beam and glint may finish just after)
+    if (calm) { d.dataset.opening = 'done'; return; }
+    var started = false, done = function () { d.dataset.opening = 'done'; };
+    window.__aaraGo = function () {
+      if (started) return; started = true; d.classList.add('go');
+      setTimeout(done, 1300);
+    };
+    setTimeout(window.__aaraGo, 400);
+    try {
+      new PerformanceObserver(function (l) {
+        l.getEntries().forEach(function (e) {
+          if (e.name === 'first-contentful-paint') setTimeout(done, Math.max(0, e.startTime + 1800 - performance.now()));
+        });
+      }).observe({ type: 'paint', buffered: true });
+    } catch (e) {}
   })(document.documentElement);
 </script>
 <script>
-  // start the photo's settle when it has actually arrived (cached or not)
+  // start the photo's settle once it has arrived and decoded (cached or not)
   document.addEventListener('DOMContentLoaded', function () {
-    var i = document.getElementById('heroImg'), h = i && i.closest('.hero');
-    if (!h) return; function go() { h.classList.add('ready'); }
-    if (i.complete && i.naturalWidth) go(); else { i.addEventListener('load', go); i.addEventListener('error', go); }
+    var i = document.getElementById('heroImg'), h = i && i.closest('.hero'), done = false;
+    if (!h) return;
+    function go() { if (done) return; done = true; h.classList.add('ready'); if (window.__aaraGo) window.__aaraGo(); }
+    function dec() { if (i.decode) i.decode().then(go, go); else go(); }
+    if (i.complete && i.naturalWidth) dec(); else { i.addEventListener('load', dec); i.addEventListener('error', go); }
   });
 </script>
 </head>
@@ -80,7 +97,7 @@
     <h1 id="h1" class="h1"><span class="ln"><span>Turning events</span></span> <span class="ln"><span>into <em>experiences.</em></span></span></h1>
     <p class="hero-line">DJ, sound, lights and grand entries for weddings and parties in Chennai.</p>
     <div class="hero-acts">
-      <a class="btn gold" data-main-action data-wa href="https://wa.me/919677218580?text=Hi%20Aara%20Events%2C%20I%27d%20like%20to%20enquire%20about%20an%20event." target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp us</a>
+      <a class="btn gold" data-main-action data-wa href="https://wa.me/919677218580?text=Hi%20Aara%20Events%2C%20I%27d%20like%20to%20enquire%20about%20an%20event." target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp us<span class="glint" aria-hidden="true"></span></a>
       <a class="btn ghost" href="#work">See our work</a>
     </div>
   </div>
@@ -89,31 +106,31 @@
 <!-- INTRO: one team (the why-us points live here) -->
 <section class="intro wrap" aria-labelledby="intro-h">
   <div class="intro-txt">
-    <p class="eyebrow" data-rv="up"><span>One team</span></p>
+    <p class="eyebrow" data-rv="brow"><span>One team</span></p>
     <h2 id="intro-h" class="h2" data-rv="mask"><span class="ln"><span>From setup to show,</span></span> <span class="ln"><span>we handle <em>everything.</em></span></span></h2>
     <p class="lead" data-rv="up">Sound, lights, the dance floor, your entry and the entertainment come from one team. We set it up, run it on the night, and you get to enjoy your own celebration.</p>
     <p class="occ-line" data-rv="up">For weddings, receptions, sangeets, engagements, corporate events and private parties.</p>
   </div>
-  <figure class="ph intro-ph arch" data-rv="clip"><img src="assets/img/g-lights-960.webp" srcset="assets/img/g-lights-640.webp 640w, assets/img/g-lights-960.webp 960w, assets/img/g-lights-1440.webp 1440w" sizes="(min-width: 900px) min(40vw, 480px), calc(100vw - 40px)" width="1440" height="1800" loading="lazy" decoding="async" alt="A crowd dancing with their hands up in red, green and blue party lights"></figure>
+  <figure class="ph intro-ph arch" data-rv="iris"><img src="assets/img/g-lights-960.webp" srcset="assets/img/g-lights-640.webp 640w, assets/img/g-lights-960.webp 960w, assets/img/g-lights-1440.webp 1440w" sizes="(min-width: 900px) min(40vw, 480px), calc(100vw - 40px)" width="1440" height="1800" loading="lazy" decoding="async" alt="A crowd dancing with their hands up in red, green and blue party lights"></figure>
 </section>
 
 <!-- SERVICES -->
 <section class="svc" id="services" aria-labelledby="svc-h">
   <div class="wrap">
-    <p class="eyebrow" data-rv="up"><span>What we do</span></p>
-    <h2 id="svc-h" class="h2" data-rv="up">Everything the night <em>needs</em></h2>
+    <p class="eyebrow" data-rv="brow"><span>What we do</span></p>
+    <h2 id="svc-h" class="h2" data-rv="mask"><span class="ln"><span>Everything the night <em>needs</em></span></span></h2>
     <div class="svc-list">
       <article class="svc-row">
-        <figure class="ph" data-rv="clip"><img src="assets/img/svc-dj-960.webp" srcset="assets/img/svc-dj-640.webp 640w, assets/img/svc-dj-960.webp 960w, assets/img/svc-dj-1440.webp 1440w, assets/img/svc-dj-2000.webp 2000w" sizes="(min-width: 900px) min(52vw, 640px), calc(100vw - 40px)" width="2000" height="1500" loading="lazy" decoding="async" alt="The DJ holds his headphones to his ear under a truss of stage lights"></figure>
-        <div class="svc-txt" data-rv="up"><h3>DJ &amp; sound</h3><p>RCF sound and a DJ who keeps the floor full all night.</p></div>
+        <figure class="ph" data-rv="wash"><img src="assets/img/svc-dj-960.webp" srcset="assets/img/svc-dj-640.webp 640w, assets/img/svc-dj-960.webp 960w, assets/img/svc-dj-1440.webp 1440w, assets/img/svc-dj-2000.webp 2000w" sizes="(min-width: 900px) min(52vw, 640px), calc(100vw - 40px)" width="2000" height="1500" loading="lazy" decoding="async" alt="The DJ holds his headphones to his ear under a truss of stage lights"></figure>
+        <div class="svc-txt" data-rv="txt"><h3>DJ &amp; sound</h3><p>RCF sound and a DJ who keeps the floor full all night.</p></div>
       </article>
       <article class="svc-row">
-        <figure class="ph" data-rv="clip"><img src="assets/img/svc-floor-960.webp" srcset="assets/img/svc-floor-640.webp 640w, assets/img/svc-floor-960.webp 960w, assets/img/svc-floor-1440.webp 1440w, assets/img/svc-floor-2000.webp 2000w" sizes="(min-width: 900px) min(52vw, 640px), calc(100vw - 40px)" width="2000" height="1500" loading="lazy" decoding="async" alt="An infinity LED dance floor glowing in front of a stage with an LED wall and hanging crystal lights"></figure>
-        <div class="svc-txt" data-rv="up"><h3>Lights &amp; dance floors</h3><p>Sharpy beams, mirror balls, LED walls, and LED or 3D mirror dance floors.</p></div>
+        <figure class="ph" data-rv="wash"><img src="assets/img/svc-floor-960.webp" srcset="assets/img/svc-floor-640.webp 640w, assets/img/svc-floor-960.webp 960w, assets/img/svc-floor-1440.webp 1440w, assets/img/svc-floor-2000.webp 2000w" sizes="(min-width: 900px) min(52vw, 640px), calc(100vw - 40px)" width="2000" height="1500" loading="lazy" decoding="async" alt="An infinity LED dance floor glowing in front of a stage with an LED wall and hanging crystal lights"></figure>
+        <div class="svc-txt" data-rv="txt"><h3>Lights &amp; dance floors</h3><p>Sharpy beams, mirror balls, LED walls, and LED or 3D mirror dance floors.</p></div>
       </article>
       <article class="svc-row">
-        <figure class="ph" data-rv="clip"><img src="assets/img/svc-entry-960.webp" srcset="assets/img/svc-entry-640.webp 640w, assets/img/svc-entry-960.webp 960w, assets/img/svc-entry-1440.webp 1440w, assets/img/svc-entry-1600.webp 1600w" sizes="(min-width: 900px) min(52vw, 640px), calc(100vw - 40px)" width="1600" height="1200" loading="lazy" decoding="async" alt="A bride and groom walk in through cold pyro sparks while dancers in white carry giant red roses"></figure>
-        <div class="svc-txt" data-rv="up"><h3>Entries, effects &amp; live acts</h3><p>Couple and car entries with cold pyro, fog and CO2. Live violin, chendamellam, thappu and dance teams when you want more.</p></div>
+        <figure class="ph" data-rv="wash"><img src="assets/img/svc-entry-960.webp" srcset="assets/img/svc-entry-640.webp 640w, assets/img/svc-entry-960.webp 960w, assets/img/svc-entry-1440.webp 1440w, assets/img/svc-entry-1600.webp 1600w" sizes="(min-width: 900px) min(52vw, 640px), calc(100vw - 40px)" width="1600" height="1200" loading="lazy" decoding="async" alt="A bride and groom walk in through cold pyro sparks while dancers in white carry giant red roses"></figure>
+        <div class="svc-txt" data-rv="txt"><h3>Entries, effects &amp; live acts</h3><p>Couple and car entries with cold pyro, fog and CO2. Live violin, chendamellam, thappu and dance teams when you want more.</p></div>
       </article>
     </div>
   </div>
@@ -121,26 +138,26 @@
 
 <!-- PULL QUOTE: the one dark band -->
 <section class="band" aria-label="What guests say">
-  <div class="wrap band-in" data-rv="up">
+  <div class="wrap band-in">
     <svg class="qmark" viewBox="0 0 48 36" aria-hidden="true"><path fill="currentColor" d="M0 36V22C0 9.7 6.4 2.4 19.2 0l2 5C14 7 10.6 11 10.2 17H20v19H0Zm27 0V22C27 9.7 33.4 2.4 46.2 0l1.8 5c-7.2 2-10.6 6-11 12H47v19H27Z"/></svg>
-    <blockquote class="pull">Great song selection, smooth transitions, and kept the energy high all night.</blockquote>
+    <blockquote class="pull" data-rv="quote" data-at="0.8">Great song selection, smooth transitions, and kept the energy high all night.</blockquote>
     <p class="pull-src">From a Google review</p>
-    <a class="rating" href="https://www.google.com/maps/search/?api=1&amp;query=Aara%20Events%20%26%20Experiences%20Choolaimedu&amp;query_place_id=ChIJx964jbBnUjoRLuCeOUhjxs0" target="_blank" rel="noopener"><svg class="star" aria-hidden="true"><use href="#i-star"/></svg><span>4.9 · 116 Google reviews</span></a>
+    <a class="rating" data-rv="rate" href="https://www.google.com/maps/search/?api=1&amp;query=Aara%20Events%20%26%20Experiences%20Choolaimedu&amp;query_place_id=ChIJx964jbBnUjoRLuCeOUhjxs0" target="_blank" rel="noopener"><svg class="star" aria-hidden="true"><use href="#i-star"/></svg><span>4.9 · 116 Google reviews</span></a>
   </div>
 </section>
 
 <!-- RECENT NIGHTS: masonry grid, tap for full screen (the signature) -->
 <section class="work" id="work" aria-labelledby="work-h">
   <div class="wrap">
-    <p class="eyebrow" data-rv="up"><span>Recent work</span></p>
-    <h2 id="work-h" class="h2" data-rv="up">Recent <em>nights</em></h2>
-    <ul class="grid" id="grid" data-rv="grid">
-      <li class="arch"><button type="button" class="shot" data-full="g-dance" data-fw="640,1080" data-cap="Everyone on the floor"><img src="assets/img/g-dance-640.webp" srcset="assets/img/g-dance-640.webp 640w, assets/img/g-dance-1080.webp 1080w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1080" height="1920" loading="lazy" decoding="async" alt="Women in yellow dancing in a crowd at an evening celebration"></button></li>
-      <li><button type="button" class="shot" data-full="g-floor" data-fw="960,1440,2000" data-cap="LED dance floor"><img src="assets/img/g-floor-640.webp" srcset="assets/img/g-floor-640.webp 640w, assets/img/g-floor-960.webp 960w, assets/img/g-floor-1440.webp 1440w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1440" height="1016" loading="lazy" decoding="async" alt="An LED dance floor glowing red and blue"></button></li>
-      <li><button type="button" class="shot" data-full="g-decks" data-fw="960,1440" data-cap="The dance floor, seen from the decks"><img src="assets/img/g-decks-640.webp" srcset="assets/img/g-decks-640.webp 640w, assets/img/g-decks-960.webp 960w, assets/img/g-decks-1440.webp 1440w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1440" height="1800" loading="lazy" decoding="async" alt="Guests dancing under a crystal chandelier, seen over the DJ's laptop"></button></li>
-      <li class="arch"><button type="button" class="shot" data-full="g-acts" data-fw="640,870" data-cap="A dance team on stage"><img src="assets/img/g-acts-640.webp" srcset="assets/img/g-acts-640.webp 640w, assets/img/g-acts-870.webp 870w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="870" height="1088" loading="lazy" decoding="async" alt="Two dancers in sequinned costumes performing on a stage in front of a wall of lights"></button></li>
-      <li><button type="button" class="shot" data-full="g-beams2" data-fw="960,1440,1771" data-cap="Sharpy beams across an LED floor"><img src="assets/img/g-beams2-640.webp" srcset="assets/img/g-beams2-640.webp 640w, assets/img/g-beams2-960.webp 960w, assets/img/g-beams2-1440.webp 1440w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1440" height="1499" loading="lazy" decoding="async" alt="Yellow Sharpy light beams crossing an LED dance floor in front of a honeycomb DJ booth"></button></li>
-      <li><button type="button" class="shot" data-full="g-heart" data-fw="960,1280" data-cap="A giant heart on the stage"><img src="assets/img/g-heart-640.webp" srcset="assets/img/g-heart-640.webp 640w, assets/img/g-heart-960.webp 960w, assets/img/g-heart-1280.webp 1280w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1280" height="960" loading="lazy" decoding="async" alt="A giant pink heart with a white bow on a flower-lined stage"></button></li>
+    <p class="eyebrow" data-rv="brow"><span>Recent work</span></p>
+    <h2 id="work-h" class="h2" data-rv="mask"><span class="ln"><span>Recent <em>nights</em></span></span></h2>
+    <ul class="grid" id="grid">
+      <li class="arch" data-rv="tile"><button type="button" class="shot" data-full="g-dance" data-fw="640,1080" data-cap="Everyone on the floor"><img src="assets/img/g-dance-640.webp" srcset="assets/img/g-dance-640.webp 640w, assets/img/g-dance-1080.webp 1080w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1080" height="1920" loading="lazy" decoding="async" alt="Women in yellow dancing in a crowd at an evening celebration"></button></li>
+      <li data-rv="tile"><button type="button" class="shot" data-full="g-floor" data-fw="960,1440,2000" data-cap="LED dance floor"><img src="assets/img/g-floor-640.webp" srcset="assets/img/g-floor-640.webp 640w, assets/img/g-floor-960.webp 960w, assets/img/g-floor-1440.webp 1440w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1440" height="1016" loading="lazy" decoding="async" alt="An LED dance floor glowing red and blue"></button></li>
+      <li data-rv="tile"><button type="button" class="shot" data-full="g-decks" data-fw="960,1440" data-cap="The dance floor, seen from the decks"><img src="assets/img/g-decks-640.webp" srcset="assets/img/g-decks-640.webp 640w, assets/img/g-decks-960.webp 960w, assets/img/g-decks-1440.webp 1440w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1440" height="1800" loading="lazy" decoding="async" alt="Guests dancing under a crystal chandelier, seen over the DJ's laptop"></button></li>
+      <li class="arch" data-rv="tile"><button type="button" class="shot" data-full="g-acts" data-fw="640,870" data-cap="A dance team on stage"><img src="assets/img/g-acts-640.webp" srcset="assets/img/g-acts-640.webp 640w, assets/img/g-acts-870.webp 870w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="870" height="1088" loading="lazy" decoding="async" alt="Two dancers in sequinned costumes performing on a stage in front of a wall of lights"></button></li>
+      <li data-rv="tile"><button type="button" class="shot" data-full="g-beams2" data-fw="960,1440,1771" data-cap="Sharpy beams across an LED floor"><img src="assets/img/g-beams2-640.webp" srcset="assets/img/g-beams2-640.webp 640w, assets/img/g-beams2-960.webp 960w, assets/img/g-beams2-1440.webp 1440w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1440" height="1499" loading="lazy" decoding="async" alt="Yellow Sharpy light beams crossing an LED dance floor in front of a honeycomb DJ booth"></button></li>
+      <li data-rv="tile"><button type="button" class="shot" data-full="g-heart" data-fw="960,1280" data-cap="A giant heart on the stage"><img src="assets/img/g-heart-640.webp" srcset="assets/img/g-heart-640.webp 640w, assets/img/g-heart-960.webp 960w, assets/img/g-heart-1280.webp 1280w" sizes="(min-width: 900px) 360px, calc(50vw - 25px)" width="1280" height="960" loading="lazy" decoding="async" alt="A giant pink heart with a white bow on a flower-lined stage"></button></li>
     </ul>
     <p class="more"><a class="link" href="https://instagram.com/aaraevents_experiences" target="_blank" rel="noopener">More on Instagram @aaraevents_experiences</a></p>
   </div>
@@ -148,9 +165,9 @@
 
 <!-- HOW BOOKING WORKS -->
 <section class="steps wrap" id="booking" aria-labelledby="steps-h">
-  <p class="eyebrow" data-rv="up"><span>Booking</span></p>
-  <h2 id="steps-h" class="h2" data-rv="up">How booking <em>works</em></h2>
-  <ol class="steps-list" data-rv="steps">
+  <p class="eyebrow" data-rv="brow"><span>Booking</span></p>
+  <h2 id="steps-h" class="h2" data-rv="mask"><span class="ln"><span>How booking <em>works</em></span></span></h2>
+  <ol class="steps-list" data-rv="steps" data-at="0.75">
     <li><span class="dot" aria-hidden="true"></span><h3>Send your date and venue</h3><p>On WhatsApp or a call, with the occasion and what you have in mind.</p></li>
     <li><span class="dot" aria-hidden="true"></span><h3>We plan the setup with you</h3><p>DJ, lights, dance floor, entries and live acts, picked for your venue.</p></li>
     <li><span class="dot" aria-hidden="true"></span><h3>Setup and show</h3><p>We set everything up and run it on the night.</p></li>
@@ -161,14 +178,14 @@
 <section class="faq" id="faq" aria-labelledby="faq-h">
   <div class="wrap faq-grid">
     <div>
-      <p class="eyebrow" data-rv="up"><span>Questions</span></p>
-      <h2 id="faq-h" class="h2" data-rv="up">Good to <em>know</em></h2>
+      <p class="eyebrow" data-rv="brow"><span>Questions</span></p>
+      <h2 id="faq-h" class="h2" data-rv="mask"><span class="ln"><span>Good to <em>know</em></span></span></h2>
     </div>
-    <div class="qa" data-rv="up">
-      <details><summary>How much does a setup cost?<i aria-hidden="true"></i></summary><div class="ans"><p>Every setup is planned for the event, so we quote once we know the date, the venue and what you'd like. Send those on WhatsApp and we'll come back with a quote.</p></div></details>
-      <details><summary>Can you add live performers?<i aria-hidden="true"></i></summary><div class="ans"><p>Yes. Live violin, chendamellam, thappu and dance teams, on their own or together with the DJ.</p></div></details>
-      <details><summary>Which effects do you have?<i aria-hidden="true"></i></summary><div class="ans"><p>Cold pyro, fog, CO2, and smoke and bubble effects, often used for the couple's entry.</p></div></details>
-      <details><summary>Where are you based?<i aria-hidden="true"></i></summary><div class="ans"><p>116A, Thiruvalluvarpuram 2nd Street, Thiruvenkatapuram, Choolaimedu, Chennai 600094.</p></div></details>
+    <div class="qa">
+      <details data-rv="qa"><summary>How much does a setup cost?<i aria-hidden="true"></i></summary><div class="ans"><p>Every setup is planned for the event, so we quote once we know the date, the venue and what you'd like. Send those on WhatsApp and we'll come back with a quote.</p></div></details>
+      <details data-rv="qa"><summary>Can you add live performers?<i aria-hidden="true"></i></summary><div class="ans"><p>Yes. Live violin, chendamellam, thappu and dance teams, on their own or together with the DJ.</p></div></details>
+      <details data-rv="qa"><summary>Which effects do you have?<i aria-hidden="true"></i></summary><div class="ans"><p>Cold pyro, fog, CO2, and smoke and bubble effects, often used for the couple's entry.</p></div></details>
+      <details data-rv="qa"><summary>Where are you based?<i aria-hidden="true"></i></summary><div class="ans"><p>116A, Thiruvalluvarpuram 2nd Street, Thiruvenkatapuram, Choolaimedu, Chennai 600094.</p></div></details>
     </div>
   </div>
 </section>
@@ -178,7 +195,7 @@
   <div class="wrap book-grid">
     <div class="book-copy" data-rv="up">
       <p class="eyebrow"><span>Enquire</span></p>
-      <h2 id="book-h" class="h2">Tell us about your <em>event</em></h2>
+      <h2 id="book-h" class="h2"><span class="ln"><span>Tell us about your <em>event</em></span></span></h2>
       <p>Fill this in and WhatsApp opens with your message ready to send. Prefer to talk? Call us.</p>
       <ul class="contact">
         <li><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><a href="tel:+919677218580">+91 96772 18580</a></li>
@@ -186,7 +203,7 @@
         <li><svg class="ic" aria-hidden="true"><use href="#i-ig"/></svg><a href="https://instagram.com/aaraevents_experiences" target="_blank" rel="noopener">@aaraevents_experiences</a></li>
       </ul>
     </div>
-    <form class="ask" id="ask" novalidate data-rv="up">
+    <form class="ask" id="ask" novalidate data-rv="card">
       <label class="fld"><span>Occasion</span>
         <select id="fType"><option value="">Choose one</option><option>Wedding</option><option>Reception</option><option>Sangeet</option><option>Engagement</option><option>Corporate event</option><option>Private party</option><option>Something else</option></select>
       </label>
@@ -196,7 +213,7 @@
       </div>
       <label class="fld"><span>Your name <i>(optional)</i></span><input type="text" id="fName" autocomplete="name" maxlength="60"></label>
       <div class="preview" aria-live="polite"><span>Your message</span><p id="bubble">Hi Aara Events, I'd like to enquire about an event.</p></div>
-      <a class="btn ink big" id="send" data-wa href="https://wa.me/919677218580?text=Hi%20Aara%20Events%2C%20I%27d%20like%20to%20enquire%20about%20an%20event." target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg><span class="send-l">Send on WhatsApp</span><svg class="ic tick" aria-hidden="true"><use href="#i-check"/></svg></a>
+      <a class="btn ink big" id="send" data-wa href="https://wa.me/919677218580?text=Hi%20Aara%20Events%2C%20I%27d%20like%20to%20enquire%20about%20an%20event." target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg><span class="send-l">Send on WhatsApp</span><svg class="ic tick" aria-hidden="true"><use href="#i-check"/></svg><span class="glint" aria-hidden="true"></span></a>
     </form>
   </div>
 </section>
@@ -217,10 +234,11 @@
 
 <div class="mbar" id="mbar">
   <a class="btn line" href="tel:+919677218580" aria-label="Call +91 96772 18580"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>Call</a>
-  <a class="btn ink" data-wa href="https://wa.me/919677218580?text=Hi%20Aara%20Events%2C%20I%27d%20like%20to%20enquire%20about%20an%20event." target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</a>
+  <a class="btn ink" data-wa href="https://wa.me/919677218580?text=Hi%20Aara%20Events%2C%20I%27d%20like%20to%20enquire%20about%20an%20event." target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp<span class="glint" aria-hidden="true"></span></a>
 </div>
 
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo" hidden>
+  <div class="lb-bg" aria-hidden="true"></div>
   <button class="lb-x" id="lbX" type="button" aria-label="Close photo"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
   <button class="lb-n lb-p" id="lbP" type="button" aria-label="Previous photo"><svg class="ic" aria-hidden="true"><use href="#i-left"/></svg></button>
   <button class="lb-n lb-nx" id="lbN" type="button" aria-label="Next photo"><svg class="ic" aria-hidden="true"><use href="#i-right"/></svg></button>
@@ -239,6 +257,6 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
 </svg>
 
-<script defer src="site.js?v=2"></script>
+<script defer src="site.js?v=4"></script>
 </body>
 </html>
