@@ -676,7 +676,9 @@ h2 .ln>span{display:block}
   var spacer = $('.spacer', track);
   function padL() { return parseFloat(getComputedStyle(track).paddingLeft) || 0; }
   function fitSpacer() { // room after the last slide, so it too can snap to the start
-    spacer.style.flexBasis = Math.max(0, track.clientWidth - slides[0].offsetWidth - padL() * 2 - 14) + 'px';
+    // left and right padding differ on desktop (the row lines up with the page column on the left only)
+    var padR = parseFloat(getComputedStyle(track).paddingRight) || 0;
+    spacer.style.flexBasis = Math.max(0, track.clientWidth - slides[0].offsetWidth - padL() - padR - 14) + 'px';
   }
   // where each card snaps, measured once (at load, on resize, after fonts) so scrolling never reads layout
   function measure() {
