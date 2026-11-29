@@ -31,18 +31,28 @@
     setTimeout(function () { if (!window.__aara) d.classList.add('rv-fail'); }, 2500);
     // The headline and buttons run on the clock (pure CSS). The photo's light beats (settle, beam, glint) wait for
     // the photo, but never more than 0.4 s. The opening is called done 1.2 s after they start, or 1.5 s after first
-    // paint, whichever comes first (timers run late on a busy phone; the beam and glint may finish just after)
+    // paint, whichever comes first (timers run late on a busy phone; the beam and glint may finish just after), but
+    // never before the WhatsApp buttons have finished their entrance. A hard cap (2.6 s after first paint) ends it anyway.
     if (calm) { d.dataset.opening = 'done'; return; }
-    var started = false, done = function () { d.dataset.opening = 'done'; };
+    var started = false, due = false, cta = false;
+    var finish = function () { d.dataset.opening = 'done'; };
+    var done = function () { due = true; if (cta) finish(); };
+    d.addEventListener('animationend', function (e) {
+      if (e.target.classList && e.target.classList.contains('hero-acts')) { cta = true; if (due) finish(); }
+    }, true);
     window.__aaraGo = function () {
       if (started) return; started = true; d.classList.add('go');
       setTimeout(done, 1200);
     };
     setTimeout(window.__aaraGo, 400);
+    setTimeout(finish, 3500); // last resort if first paint is never reported
     try {
       new PerformanceObserver(function (l) {
         l.getEntries().forEach(function (e) {
-          if (e.name === 'first-contentful-paint') setTimeout(done, Math.max(0, e.startTime + 1500 - performance.now()));
+          if (e.name !== 'first-contentful-paint') return;
+          var left = e.startTime - performance.now();
+          setTimeout(done, Math.max(0, left + 1500));
+          setTimeout(finish, Math.max(0, left + 2600));
         });
       }).observe({ type: 'paint', buffered: true });
     } catch (e) {}
