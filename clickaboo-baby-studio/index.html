@@ -17,10 +17,11 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" href="assets/icon.png">
 <link rel="preload" as="image" href="img/hero-moon-1440.webp" imagesrcset="img/hero-moon-640.webp 640w, img/hero-moon-960.webp 960w, img/hero-moon-1440.webp 1440w, img/hero-moon-1920.webp 1920w" imagesizes="(min-width: 960px) 50vw, 100vw" fetchpriority="high">
+<link rel="stylesheet" href="fonts/fonts.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="fonts/fonts.css"></noscript>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@800&amp;text=Clickaboo&amp;display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Figtree:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <script>
   (function (d) {
     d.classList.add('js');
@@ -33,12 +34,18 @@
   })(document.documentElement);
 </script>
 <style>
+/* Arial sized to take the same room as each font while it loads, so the swap moves nothing (layout shift 0).
+   They need font-display:swap too: without it a local() face blocks its text (invisible) while it resolves.
+   The web fonts load from fonts/fonts.css after first paint (like the Nunito link): declared inline, they were
+   decoded and laid out before the first frame, which cost ~0.3-1 s of first paint on a 4x-throttled phone */
+@font-face{font-family:"Chillax Fallback";src:local("Arial"),local("ArialMT"),local("Roboto"),local("Helvetica Neue"),local("Liberation Sans");size-adjust:114.21%;ascent-override:85.8%;descent-override:28.89%;line-gap-override:7.88%;font-display:swap}
+@font-face{font-family:"General Sans Fallback";src:local("Arial"),local("ArialMT"),local("Roboto"),local("Helvetica Neue"),local("Liberation Sans");size-adjust:100.91%;ascent-override:100.09%;descent-override:23.78%;line-gap-override:9.91%;font-display:swap}
 :root{
   --ink:#26262e; --ink-2:#5d5a63; --line:#e6e9ea;
   --white:#ffffff; --sky:#f1f7f8; --sky-2:#e3eff1;
   --teal:#1d7480; --teal-2:#165f69; --teal-soft:#5bb8c9;
-  --serif:"DM Serif Display", Georgia, serif;
-  --sans:"Figtree", Arial, sans-serif;
+  --display:"Chillax", "Chillax Fallback", Arial, sans-serif;
+  --sans:"General Sans", "General Sans Fallback", Arial, sans-serif;
   --gut:16px; --max:1160px; --hdr:64px; --pad:36px;
   --ease:cubic-bezier(.23,1,.32,1); --enter:cubic-bezier(.16,1,.3,1); --move:cubic-bezier(.77,0,.175,1);
 }
@@ -47,9 +54,8 @@ html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:cal
 body{margin:0;background:var(--white);color:var(--ink);font:400 17px/1.6 var(--sans);overflow-x:hidden}
 img{display:block;max-width:100%;height:auto}
 a{color:inherit}
-h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;line-height:1.12;margin:0}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.01em;line-height:1.12;margin:0}
 h2{font-size:clamp(32px,8.4vw,48px)}
-h1 em{font-style:italic;color:var(--teal)}
 p{margin:0}
 .wrap{width:100%;max-width:var(--max);margin:0 auto;padding:0 var(--gut)}
 .sec{padding:var(--pad) 0}
@@ -98,7 +104,7 @@ p{margin:0}
   transition:opacity .22s var(--ease),transform .22s var(--ease),visibility 0s .22s}
 .sheet.shown{display:flex}
 .sheet.open{opacity:1;transform:none;visibility:visible;transition:opacity .22s var(--ease),transform .22s var(--ease)}
-.sheet nav a{display:flex;align-items:center;min-height:56px;border-bottom:1px solid var(--line);text-decoration:none;font:400 24px/1.2 var(--serif)}
+.sheet nav a{display:flex;align-items:center;min-height:56px;border-bottom:1px solid var(--line);text-decoration:none;font:500 24px/1.2 var(--display)}
 .sheet-acts{display:grid;gap:10px;margin-top:24px}
 
 /* hero */
@@ -141,9 +147,9 @@ p{margin:0}
 .hero-copy{position:relative;margin-top:-48px;padding:30px var(--gut) 24px;background:linear-gradient(to bottom,rgba(255,255,255,0) 0,#fff 26px)}
 /* the kicker only fades: it never moves, so it stays on solid white above the photo's fade */
 .kicker{font:600 13px/1.4 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--teal);animation:fadeO .5s .12s var(--enter) both}
-.hero h1{font-size:clamp(36px,10.6vw,66px);margin-top:10px}
+.hero h1{font-size:clamp(36px,10.6vw,66px);margin-top:10px;letter-spacing:-.02em}
 h1 .ln,h2 .ln{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
-.hero h1 .ln>span{display:block;animation:rise .9s .1s var(--enter) both}
+.hero h1 .ln>span{display:block;text-wrap:balance;animation:rise .9s .1s var(--enter) both}
 .hero h1 .ln:nth-child(2)>span{animation-delay:.19s}
 .hero h1 .ln:nth-child(3)>span{animation-delay:.26s}
 h2 .ln>span{display:block}
@@ -179,8 +185,8 @@ h2 .ln>span{display:block}
 .slide{flex:0 0 min(82vw,440px);scroll-snap-align:start;margin:0}
 .slide .ph{aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:var(--sky-2)}
 .slide img{width:100%;height:100%;object-fit:cover}
-.slide figcaption{display:flex;align-items:baseline;gap:10px;margin-top:12px;font:400 22px/1.2 var(--serif)}
-.slide figcaption span{font:600 13px/1 var(--sans);color:var(--teal);letter-spacing:.08em}
+.slide figcaption{display:flex;align-items:baseline;gap:10px;margin-top:12px;font:500 22px/1.2 var(--display)}
+.slide figcaption span{font:600 13px/1 var(--sans);color:var(--ink-2);letter-spacing:.08em}
 .sets-ctl{display:flex;align-items:center;gap:10px}
 .sets-ctl button{width:48px;height:48px;border-radius:50%;border:1.5px solid #d3dcde;background:#fff;color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform .14s var(--ease)}
 .sets-ctl button:active{transform:scale(.94)}
@@ -209,7 +215,7 @@ h2 .ln>span{display:block}
 /* faq */
 .qa{border-top:1px solid var(--line);max-width:820px}
 .qa details{border-bottom:1px solid var(--line)}
-.qa summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:12px 0;cursor:pointer;font:400 20px/1.35 var(--serif)}
+.qa summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;padding:12px 0;cursor:pointer;font:500 20px/1.35 var(--display)}
 .qa summary::-webkit-details-marker{display:none}
 .qa summary i{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid #d3dcde;position:relative;transition:transform .12s var(--ease)}
 .qa summary:active i{transform:scale(.9)}
@@ -265,7 +271,7 @@ h2 .ln>span{display:block}
 /* sections below the first screen are laid out only when they come near: keeps a slow phone's first load light.
    contain-intrinsic-size is the content box (the padding is added) and is measured from the drawn page. */
 .sec,.ftr{content-visibility:auto;contain-intrinsic-size:auto 700px}
-#shoots{contain-intrinsic-size:auto 1994px}#sets{contain-intrinsic-size:auto 655px}#work{contain-intrinsic-size:auto 686px}
+#shoots{contain-intrinsic-size:auto 1994px}#sets{contain-intrinsic-size:auto 655px}#work{contain-intrinsic-size:auto 696px}
 #reviews{contain-intrinsic-size:auto 443px}#faq{contain-intrinsic-size:auto 263px}#book{contain-intrinsic-size:auto 807px}.ftr{contain-intrinsic-size:auto 241px}
 @media (min-width:700px){
   #shoots{contain-intrinsic-size:auto 643px}#sets{contain-intrinsic-size:auto 733px}#work{contain-intrinsic-size:auto 576px}
@@ -452,7 +458,7 @@ h2 .ln>span{display:block}
   </figure>
   <div class="hero-copy">
     <p class="kicker">Baby studio · Coimbatore</p>
-    <h1 id="h1"><span class="ln"><span>A happy place for</span></span><span class="ln"><span><em>little ones</em> and</span></span><span class="ln"><span>their loved ones</span></span></h1>
+    <h1 id="h1"><span class="ln"><span>A happy place for</span></span><span class="ln"><span>little ones and</span></span><span class="ln"><span>their loved ones</span></span></h1>
     <p class="hero-sub">Themed baby sets, maternity and family shoots in our cozy studio in Ramanathapuram, with a super friendly team.</p>
     <div class="hero-acts">
       <a class="btn btn-main" data-main-action data-wa="general" href="https://wa.me/918680001050?text=Hi%20Clickaboo%2C%20I%27d%20like%20to%20book%20a%20shoot." target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp us</a>
