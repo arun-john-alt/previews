@@ -1,0 +1,5 @@
+/* Erode + Switzer (Fontshare, ITF Free Font License: free commercial use, self-hosting allowed).
+   Loaded after first paint (media=print swap), per mock_template/FONTS.md. */
+@font-face { font-family: "Erode"; font-style: normal; font-weight: 500; font-display: swap; src: url(erode-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Switzer"; font-style: normal; font-weight: 400; font-display: swap; src: url(switzer-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Switzer"; font-style: normal; font-weight: 500; font-display: swap; src: url(switzer-500-normal.woff2) format("woff2"); }
