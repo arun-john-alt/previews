@@ -154,7 +154,15 @@ h1{font-family:var(--serif);font-weight:600;font-size:34px;margin-bottom:4px}
 @media (max-width:900px){.bagpage{grid-template-columns:minmax(0,1fr)}.bagpage .side{position:static}}
 .bagpage .steps{justify-content:center;margin:0 0 18px;font-size:12px}
 .bagpage .side{position:sticky;top:70px}
-.bagpage .placebar{display:none}
+.pp{white-space:nowrap}
+.item .pr s{color:var(--mute);font-weight:400;font-size:12px;margin-left:4px}
+.item .pr .sv{color:var(--maroon);font-weight:500;font-size:11.5px;margin-left:4px}
+.pagefoot,.pagespace{display:none}
+@media (max-width:900px){
+  .pagefoot{display:block;position:fixed;left:0;right:0;bottom:0;z-index:30}
+  .pagespace{display:block;height:190px}
+  .sidepay{display:none}
+}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:24px;font-size:13px;transition:.3s;z-index:60;display:flex;gap:10px;align-items:center;max-width:92%}
 .toast.on{transform:translateX(-50%)}
 .toast img{width:34px;height:34px;border-radius:50%;object-fit:cover}
@@ -165,16 +173,14 @@ h1{font-family:var(--serif);font-weight:600;font-size:34px;margin-bottom:4px}
   main{padding:18px 14px 90px}h1{font-size:27px}
   .grid{grid-template-columns:1fr 1fr;gap:12px}
   .card .n{font-size:13.5px}.btn{font-size:11.5px;padding:10px 6px;letter-spacing:1px}
-  .pp s,.pp .sv{display:block;margin:2px 0 0}
-  .drawer,.cur{width:100%}
+  .card .pp{font-size:14.5px}.card .pp s{font-size:11.5px;margin-left:4px}.card .pp .sv{font-size:11px;margin-left:4px}
+  .drawer,.cur{width:calc(100% - 36px)}
   .trust{grid-template-columns:repeat(2,1fr)}
   .pin{flex-direction:column;align-items:stretch}.pin input{flex:1;width:auto}
   .pdp{grid-template-columns:1fr;gap:16px}.pdp h2{font-size:26px}
   .pdp .acts{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 14px;background:#fff;border-top:1px solid var(--line);z-index:30}
   .bagpage{grid-template-columns:1fr}
   .bagpage .side{position:static}
-  .bagpage .side .go,.bagpage .side .abroad,.bagpage .side .terms{display:none}
-  .bagpage .placebar{display:block;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;z-index:30}
 }
 </style>
 </head>
@@ -239,8 +245,10 @@ function setMode(m){ mode=m; closeBag(); if(view==="bag") view="list";
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 function priceHTML(id){ const x=P[id];
-  if(mode==="cur" && x.cmp) return `<div class="pp">${rs(x.p)}<s>${rs(x.cmp)}</s><span class="sv">Save ${Math.round((1-x.p/x.cmp)*100)}%</span></div>`;
+  if(x.cmp) return `<div class="pp">${rs(x.p)}<s>${rs(x.cmp)}</s><span class="sv">${mode==="cur"?"Save ":""}${Math.round((1-x.p/x.cmp)*100)}%${mode==="cur"?"":" off"}</span></div>`;
   return `<div class="pp">${rs(x.p)}</div>`; }
+function lineHTML(id,q){ const x=P[id];
+  return `${rs(x.p*q)}${x.cmp?`<s>${rs(x.cmp*q)}</s><span class="sv">${Math.round((1-x.p/x.cmp)*100)}% off</span>`:""}`; }
 function addBtn(id, big){
   if(mode==="p2" && inBag(id)) return `<button class="btn go" onclick="openBag()">Go to bag →</button>`;
   const label = mode==="cur" ? "Add to cart" : "Add to bag";
@@ -302,7 +310,7 @@ function newBlocks(){
   top:`<div class="box prog ${t.left<=0?"done":""}"><div class="msg">${t.left>0?`Add <b>${rs(t.left)}</b> more to get a <b>free gift</b> 🎁`:`🎁 Free gift unlocked: anti-tarnish jewellery pouch`}</div><div class="bar"><span style="width:${Math.min(100,t.total/GIFT_AT*100)}%"></span></div></div>`,
   items:`<div class="items-h"><span>${t.count} item${t.count>1?"s":""} in your bag</span><span>${rs(t.items)}</span></div>
   <div class="box">${cart.map(l=>`<div class="item"><img src="${img(l.id)}" alt=""><div class="in"><div class="nm">${P[l.id].n}</div>
-  <div class="row"><select onchange="setQ('${l.id}',this.value)" aria-label="Quantity">${[1,2,3,4,5].map(q=>`<option ${q===l.q?"selected":""} value="${q}">Qty: ${q}</option>`).join("")}</select><span class="pr">${rs(P[l.id].p*l.q)}</span></div>
+  <div class="row"><select onchange="setQ('${l.id}',this.value)" aria-label="Quantity">${[1,2,3,4,5].map(q=>`<option ${q===l.q?"selected":""} value="${q}">Qty: ${q}</option>`).join("")}</select><span class="pr">${lineHTML(l.id,l.q)}</span></div>
   <div class="tag">↺ 7-day exchange</div><button class="wl" onclick="rm('${l.id}');msg('Moved to wishlist')">Move to wishlist</button></div>
   <button class="rm" onclick="rm('${l.id}')" aria-label="Remove">×</button></div>`).join("")}</div>`,
   extras:`${neck?(()=>{const j=COMBO_FOR[neck.id];return `<div class="box combo"><div class="h">Make it a set</div><div class="w"><img src="${img(neck.id)}" alt=""><span class="plus">+</span><img src="${img(j)}" alt="">
@@ -326,9 +334,9 @@ function bagPageHTML(){
   const b=newBlocks();
   return `<div class="steps"><b>BAG</b><i></i><span>ADDRESS</span><i></i><span>PAYMENT</span></div>
   <div class="bagpage"><div class="col">${b.top}${b.items}${b.extras}</div>
-  <div class="col side">${b.money}${b.tail}${b.pay}</div></div>
-  <div class="placebar"><div class="c-foot" style="padding:0;box-shadow:none;border:0"><div class="sum" style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px;color:var(--mute)"><span>Total (${b.t.count})</span><b style="font-size:18px;color:var(--ink)">${rs(b.t.total)}</b></div>
-  <button class="go" onclick="msg('Mock-up only: this would open checkout')">Checkout · Shipping within India</button></div></div>`;
+  <div class="col side">${b.money}${b.tail}<div class="sidepay">${b.pay}</div></div></div>
+  <div class="pagespace"></div>
+  <div class="c-foot pagefoot"><div class="sum"><span>Total (${b.t.count} item${b.t.count>1?"s":""})</span><b>${rs(b.t.total)}</b></div>${b.pay}</div>`;
 }
 function renderDrawer(){
   const d=$("drawer"); const t=totals();
