@@ -299,8 +299,7 @@ function newBlocks(){
   const look=LOOK.filter(id=>!inBag(id)&&(chip==="All"||P[id].c===chip));
   const neck=cart.find(l=>COMBO_FOR[l.id]&&!inBag(COMBO_FOR[l.id]));
   return {t,
-  top:`<div class="box pin"><div><div class="t">Check delivery date</div>${pinMsg?`<div class="r">${pinMsg}</div>`:""}</div><form onsubmit="checkPin(event)"><input name="pin" inputmode="numeric" maxlength="6" placeholder="Pin code"><button>CHECK</button></form></div>
-  <div class="box prog ${t.left<=0?"done":""}"><div class="msg">${t.left>0?`Add <b>${rs(t.left)}</b> more to get a <b>free gift</b> 🎁`:`🎁 Free gift unlocked: anti-tarnish jewellery pouch`}</div><div class="bar"><span style="width:${Math.min(100,t.total/GIFT_AT*100)}%"></span></div></div>`,
+  top:`<div class="box prog ${t.left<=0?"done":""}"><div class="msg">${t.left>0?`Add <b>${rs(t.left)}</b> more to get a <b>free gift</b> 🎁`:`🎁 Free gift unlocked: anti-tarnish jewellery pouch`}</div><div class="bar"><span style="width:${Math.min(100,t.total/GIFT_AT*100)}%"></span></div></div>`,
   items:`<div class="items-h"><span>${t.count} item${t.count>1?"s":""} in your bag</span><span>${rs(t.items)}</span></div>
   <div class="box">${cart.map(l=>`<div class="item"><img src="${img(l.id)}" alt=""><div class="in"><div class="nm">${P[l.id].n}</div>
   <div class="row"><select onchange="setQ('${l.id}',this.value)" aria-label="Quantity">${[1,2,3,4,5].map(q=>`<option ${q===l.q?"selected":""} value="${q}">Qty: ${q}</option>`).join("")}</select><span class="pr">${rs(P[l.id].p*l.q)}</span></div>
