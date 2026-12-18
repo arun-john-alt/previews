@@ -155,6 +155,28 @@ h1{font-family:var(--serif);font-weight:600;font-size:34px;margin-bottom:4px}
 .bagpage .steps{justify-content:center;margin:0 0 18px;font-size:12px}
 .bagpage .side{position:sticky;top:70px}
 .pp{white-space:nowrap}
+/* current-site replica */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 18px}
+.ccard{cursor:pointer;min-width:0}
+.cimg{position:relative}.cimg img{width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--bg)}
+.ctag{position:absolute;top:8px;right:8px;background:#b5225b;color:#fff;font-size:10.4px;padding:3px 7px}
+.ct{font-size:15px;color:#1a1a1a;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp{font-size:14px;color:#1a1a1a;margin-top:4px;line-height:1.6}.cp s{margin-right:2px}
+.csv{font-size:11px;color:#9a7128;font-weight:500;margin-left:6px;white-space:nowrap}
+.cpdp{display:grid;grid-template-columns:1.1fr 1fr;gap:36px}
+.cgal{display:grid;gap:8px}.cgal img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.cinfo{text-align:center}
+.cinfo h2{font-family:var(--serif);font-weight:500;font-size:30px;letter-spacing:1.5px;text-transform:uppercase;line-height:1.2}
+.csku{font-size:13px;margin:8px 0 18px}
+.cpbig .cp{font-size:18px}.cpbig .csv{font-size:13px}
+.ctax{font-size:12.5px;color:#444;margin:4px 0 18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.cstock{font-size:14px;margin-bottom:18px;display:flex;justify-content:center;align-items:center;gap:8px}
+.cstock i{width:8px;height:8px;border-radius:50%;background:#4caf50}
+.clab{font-size:12px;letter-spacing:3px;margin-bottom:8px}
+.cqty{display:inline-flex;border:1px solid var(--line);margin-bottom:22px}.cqty button{background:none;border:0;width:32px;height:32px}.cqty span{width:28px;display:grid;place-items:center}
+.cadd,.cbuy{display:block;width:100%;padding:15px;font-size:13px;letter-spacing:3px;font-weight:600;margin-bottom:10px}
+.cadd{background:#fff;border:1px solid #1a1a1a;color:#1a1a1a}
+.cbuy{background:var(--maroon);border:0;color:#fff;font-size:15px}
 .item .pr s{color:var(--mute);font-weight:400;font-size:12px;margin-left:4px}
 .item .pr .sv{color:var(--maroon);font-weight:500;font-size:11.5px;margin-left:4px}
 .pagefoot,.pagespace{display:none}
@@ -173,6 +195,8 @@ h1{font-family:var(--serif);font-weight:600;font-size:34px;margin-bottom:4px}
   main{padding:18px 14px 90px}h1{font-size:27px}
   .grid{grid-template-columns:1fr 1fr;gap:12px}
   .card .n{font-size:13.5px}.btn{font-size:11.5px;padding:10px 6px;letter-spacing:1px}
+  .cgrid{grid-template-columns:1fr 1fr;gap:22px 12px}.ct{font-size:14px}
+  .cpdp{grid-template-columns:1fr;gap:18px}.cinfo h2{font-size:24px}
   .card .pp{font-size:14.5px}.card .pp s{font-size:11.5px;margin-left:4px}.card .pp .sv{font-size:11px;margin-left:4px}
   .drawer,.cur{width:calc(100% - 36px)}
   .trust{grid-template-columns:repeat(2,1fr)}
@@ -245,8 +269,22 @@ function setMode(m){ mode=m; closeBag(); if(view==="bag") view="list";
 document.querySelectorAll("#seg button").forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 function priceHTML(id){ const x=P[id];
-  if(x.cmp) return `<div class="pp">${rs(x.p)}<s>${rs(x.cmp)}</s><span class="sv">${mode==="cur"?"Save ":""}${Math.round((1-x.p/x.cmp)*100)}%${mode==="cur"?"":" off"}</span></div>`;
+  if(x.cmp) return `<div class="pp">${rs(x.p)}<s>${rs(x.cmp)}</s><span class="sv">${Math.round((1-x.p/x.cmp)*100)}% off</span></div>`;
   return `<div class="pp">${rs(x.p)}</div>`; }
+/* Current site: copied from live kattam.in (19 Dec): old price struck first, then sale price, then small gold "Save X%" */
+function curPrice(id){ const x=P[id];
+  return x.cmp ? `<div class="cp"><s>${rs(x.cmp)}</s> ${rs(x.p)} <span class="csv">Save ${Math.round((1-x.p/x.cmp)*100)}%</span></div>` : `<div class="cp">${rs(x.p)}</div>`; }
+function curCard(id){ const x=P[id];
+  return `<div class="ccard" onclick="showPdp('${id}')"><div class="cimg"><img src="${img(id)}" alt="${x.n}">${x.cmp?`<span class="ctag">Sale</span>`:""}</div>
+  <div class="ct">${x.n}</div>${curPrice(id)}</div>`; }
+function curPdp(id){ const x=P[id]; const pair=COMBO_FOR[id];
+  return `<div class="cpdp"><div class="cgal"><img src="${img(id)}" alt=""><img src="${img(pair)}" alt=""></div>
+  <div class="cinfo"><h2>${x.n}</h2><div class="csku">${id.toUpperCase()}</div>
+  <div class="cpbig">${curPrice(id)}</div><div class="ctax">Tax included. Shipping calculated at checkout.</div>
+  <div class="cstock"><i></i>In stock, ready to ship</div>
+  <div class="clab">QUANTITY</div><div class="cqty"><button>−</button><span>1</span><button>+</button></div>
+  <button class="cadd" onclick="add('${id}',true)">ADD TO CART</button>
+  <button class="cbuy" onclick="msg('Mock-up only: Buy it now opens GoKwik checkout')">BUY IT NOW</button></div></div>`; }
 function lineHTML(id,q){ const x=P[id];
   return `${rs(x.p*q)}${x.cmp?`<s>${rs(x.cmp*q)}</s><span class="sv">${Math.round((1-x.p/x.cmp)*100)}% off</span>`:""}`; }
 function addBtn(id, big){
@@ -260,6 +298,8 @@ function showPdp(id){ pdpId=id; view="pdp"; render(); window.scrollTo(0,0); }
 function renderMain(){
   const m=$("main");
   if(view==="bag"){ m.innerHTML = bagPageHTML(); return; }
+  if(view==="pdp" && mode==="cur"){ m.innerHTML = `<button onclick="showList()" style="background:none;border:0;color:var(--maroon);font-size:13px;margin-bottom:14px">← Temple Necklaces</button>${curPdp(pdpId)}`; return; }
+  if(mode==="cur"){ m.innerHTML = `<h1>Temple Necklaces</h1><p class="sub">As on kattam.in today: tap a product to open it, then "Add to cart".</p><div class="cgrid">${GRID.map(curCard).join("")}</div>`; return; }
   if(view==="pdp"){ const x=P[pdpId]; const pair=COMBO_FOR[pdpId];
     m.innerHTML = `<button class="pdp back" onclick="showList()" style="background:none;border:0;color:var(--maroon);font-size:13px;margin-bottom:14px">← Temple Necklaces</button>
     <div class="pdp"><div class="gal"><img src="${img(pdpId)}" alt=""><img src="${img(pair)}" alt=""><img src="${img(LOOK[5])}" alt=""></div>
